@@ -155,7 +155,6 @@ function createCareer(): CareerEntry {
 }
 
 const projectFields = [
-  { key: 'overview', label: 'プロジェクトの概要' },
   { key: 'responsibilities', label: '担当業務' },
   { key: 'achievements', label: '成果・工夫' },
   { key: 'technologies', label: '開発環境・使用技術' },
@@ -459,7 +458,6 @@ export function CareerEditor({
                 </legend>
 
                 <div className="career-form-grid">
-
                   <TextField
                     label="プロジェクト名"
                     value={project.name}
@@ -470,41 +468,68 @@ export function CareerEditor({
                     }
                   />
 
-                  <TextField
-                    label="開始年月"
-                    type="month"
-                    value={project.startDate}
-                    onChange={(startDate) =>
-                      updateProject(career.id, project.id, {
-                        startDate,
-                      })
-                    }
-                  />
-
-                  <label className="checkbox-label">
-                    <input
-                      type="checkbox"
-                      checked={project.ongoing}
-                      onChange={(event) =>
-                        updateProject(career.id, project.id, {
-                          ongoing: event.target.checked,
-                        })
+                  <div className="career-field-row career-period-fields" role="group" aria-label="プロジェクト期間">
+                    <TextField
+                      label="開始年月"
+                      type="month"
+                      value={project.startDate}
+                      onChange={(startDate) =>
+                        updateProject(career.id, project.id, { startDate })
                       }
                     />
-                    現在も参画している
-                  </label>
+
+                    <TextField
+                      label="終了年月"
+                      type="month"
+                      value={project.endDate}
+                      disabled={project.ongoing}
+                      onChange={(endDate) =>
+                        updateProject(career.id, project.id, { endDate })
+                      }
+                    />
+
+                    <label className="checkbox-label">
+                      <input
+                        type="checkbox"
+                        checked={project.ongoing}
+                        onChange={(event) =>
+                          updateProject(career.id, project.id, {
+                            ongoing: event.target.checked,
+                          })
+                        }
+                      />
+                      現在も参画している
+                    </label>
+                  </div>
 
                   <TextField
-                    label="終了年月（参画中の場合は入力不要）"
-                    type="month"
-                    value={project.endDate}
-                    disabled={project.ongoing}
-                    onChange={(endDate) =>
-                      updateProject(career.id, project.id, {
-                        endDate,
-                      })
+                    label="プロジェクトの概要"
+                    value={project.overview}
+                    multiline
+                    onChange={(overview) =>
+                      updateProject(career.id, project.id, { overview })
                     }
                   />
+
+                  <div className="career-field-row career-project-details">
+                    <TextField
+                      label="担当した役割"
+                      value={project.role}
+                      multiline
+                      onChange={(role) =>
+                        updateProject(career.id, project.id, { role })
+                      }
+                    />
+
+                    <TextField
+                      label="プロジェクト規模（例：5名）"
+                      value={project.teamSize}
+                      multiline
+                      onChange={(teamSize) =>
+                        updateProject(career.id, project.id, { teamSize })
+                      }
+                    />
+                  </div>
 
                   {projectFields.map(({ key, label }) => (
                     <TextField
@@ -519,26 +544,6 @@ export function CareerEditor({
                       }
                     />
                   ))}
-
-                  <TextField
-                    label="担当した役割"
-                    value={project.role}
-                    onChange={(role) =>
-                      updateProject(career.id, project.id, {
-                        role,
-                      })
-                    }
-                  />
-
-                  <TextField
-                    label="チーム規模（例：5名）"
-                    value={project.teamSize}
-                    onChange={(teamSize) =>
-                      updateProject(career.id, project.id, {
-                        teamSize,
-                      })
-                    }
-                  />
                 </div>
 
                 <RowActions

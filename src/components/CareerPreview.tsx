@@ -135,16 +135,16 @@ export default function CareerPreview({
                           </td>
                         </tr>
 
-                        <tr>
+                        <tr className="career-long-row">
+                          <th scope="row">概要</th>
+                          <td colSpan={3}>{project.overview}</td>
+                        </tr>
+
+                        <tr className="career-long-row">
                           <th scope="row">役割</th>
                           <td>{project.role}</td>
                           <th scope="row">チーム規模</th>
                           <td>{project.teamSize}</td>
-                        </tr>
-
-                        <tr className="career-long-row">
-                          <th scope="row">概要</th>
-                          <td colSpan={3}>{project.overview}</td>
                         </tr>
 
                         <tr className="career-long-row">
