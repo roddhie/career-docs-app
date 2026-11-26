@@ -468,7 +468,7 @@ export function CareerEditor({
                     }
                   />
 
-                  <div className="career-field-row career-period-fields" role="group" aria-label="プロジェクト期間">
+                  <div className="career-field-row career-project-period" role="group" aria-label="プロジェクト期間">
                     <TextField
                       label="開始年月"
                       type="month"
