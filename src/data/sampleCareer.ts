@@ -48,7 +48,8 @@ export const sampleCareer: CareerHistoryContent = {
           achievements:
             '入力エラーが発生した項目を画面上で明示し、' +
             '利用者が修正箇所を判断しやすい表示へ改善しました。',
-          technologies: 'React / TypeScript / CSS / Git',
+          developmentEnvironment: 'Git',
+          technologies: 'React / TypeScript / CSS',
           role: 'フロントエンド開発',
           teamSize: '5名',
         },

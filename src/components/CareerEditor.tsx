@@ -135,6 +135,7 @@ function createProject(): ProjectEntry {
     overview: '',
     responsibilities: '',
     achievements: '',
+    developmentEnvironment: '',
     technologies: '',
     role: '',
     teamSize: '',
@@ -157,7 +158,8 @@ function createCareer(): CareerEntry {
 const projectFields = [
   { key: 'responsibilities', label: '担当業務' },
   { key: 'achievements', label: '成果・工夫' },
-  { key: 'technologies', label: '開発環境・使用技術' },
+  { key: 'developmentEnvironment', label: '開発環境' },
+  { key: 'technologies', label: '使用技術' },
 ] as const
 
 export function CareerEditor({
@@ -535,7 +537,7 @@ export function CareerEditor({
                     <TextField
                       key={key}
                       label={label}
-                      value={project[key]}
+                      value={project[key] ?? ''}
                       multiline
                       onChange={(value) =>
                         updateProject(career.id, project.id, {

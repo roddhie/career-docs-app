@@ -159,6 +159,10 @@ export default function CareerPreview({
 
                         <tr className="career-long-row">
                           <th scope="row">開発環境</th>
+                          <td colSpan={3}>{project.developmentEnvironment}</td>
+                        </tr>
+                        <tr className="career-long-row">
+                          <th scope="row">使用技術</th>
                           <td colSpan={3}>{project.technologies}</td>
                         </tr>
                       </tbody>

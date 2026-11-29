@@ -54,6 +54,8 @@ export type ProjectEntry = {
   overview: string
   responsibilities: string
   achievements: string
+  // 旧形式の書類では未設定。従来の入力内容は technologies に残る。
+  developmentEnvironment?: string
   technologies: string
   role: string
   teamSize: string
