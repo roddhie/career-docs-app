@@ -44,10 +44,17 @@
   padding: 8px;
 }
 
+.career-company-fields,
+.career-period-fields {
+  --career-employment-cell-width: clamp(
+    6rem,
+    (100% - 2px) / 3,
+    var(--career-detail-value-text-width) + 2 * var(--career-field-padding)
+  );
+}
+
 .career-company-fields {
-  grid-template-columns:
-    minmax(0, 1fr)
-    clamp(6rem, 40%, var(--career-detail-value-text-width) + 2 * var(--career-field-padding));
+  grid-template-columns: minmax(0, 1fr) var(--career-employment-cell-width);
 }
 
 .career-project-details {
@@ -78,7 +85,7 @@
 }
 
 .career-period-fields {
-  grid-template-columns: repeat(2, minmax(9rem, 1fr)) minmax(max-content, 1fr);
+  grid-template-columns: repeat(2, minmax(9rem, 1fr)) var(--career-employment-cell-width);
 }
 
 .career-project-period {
