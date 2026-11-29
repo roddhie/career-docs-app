@@ -44,21 +44,26 @@
   padding: 8px;
 }
 
-.career-company-fields,
+.career-company-fields {
+  grid-template-columns:
+    minmax(0, 1fr)
+    clamp(6rem, 40%, var(--career-detail-value-text-width) + 2 * var(--career-field-padding));
+}
+
 .career-project-details {
   display: flex;
   flex-wrap: wrap;
   background: white;
 }
 
-:is(.career-company-fields, .career-project-details) > label {
+.career-project-details > label {
   max-inline-size: 100%;
   overflow-x: auto;
 }
 
 .career-company-fields input[type="text"] {
-  inline-size: var(--career-detail-value-text-width);
-  max-inline-size: 100%;
+  inline-size: 100%;
+  max-inline-size: var(--career-detail-value-text-width);
   padding-inline: 0;
   border: 0;
   box-shadow: 0 0 0 1px #94a3b8;
@@ -67,8 +72,7 @@
 }
 
 .career-company-fields > label:first-child input {
-  inline-size: var(--career-company-text-width);
-  max-inline-size: none;
+  max-inline-size: var(--career-company-text-width);
   font-size: var(--career-company-font-size);
   font-weight: bold;
 }
