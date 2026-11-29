@@ -6,7 +6,8 @@
 /* 入力欄を罫線付きの2列に配置する */
 .career-form-grid {
   --career-field-padding: 12px;
-  --career-field-share: calc(1 - var(--career-detail-label-share));
+  /* PDFで値が3列にまたがる欄の文字幅。 */
+  --document-text-width: calc(var(--career-detail-value-text-width) + var(--career-detail-inner-width) / 2);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
@@ -37,44 +38,57 @@
   overflow-x: auto;
 }
 
-.career-company-fields {
-  grid-template-columns:
-    calc(var(--document-content-width) + 2 * var(--career-field-padding))
-    minmax(10rem, 1fr);
-}
-
-.career-period-fields {
-  grid-template-columns: repeat(2, minmax(9rem, 1fr)) minmax(max-content, 1fr);
-}
-
-.career-project-period,
-.career-project-details {
-  background: white;
-}
-
-.career-project-period {
-  grid-template-columns: repeat(2, 10rem) max-content;
-}
-
-.career-project-details {
-  --career-field-share: calc(0.5 - var(--career-detail-label-share));
-  --document-input-rows: 2;
-  grid-template-columns: repeat(2, max-content);
-}
-
 .career-form-grid input:not([type="checkbox"]) {
   min-width: 0;
   margin: 6px 0 0;
   padding: 8px;
 }
 
+.career-company-fields,
+.career-project-details {
+  display: flex;
+  flex-wrap: wrap;
+  background: white;
+}
+
+:is(.career-company-fields, .career-project-details) > label {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+.career-company-fields input[type="text"] {
+  inline-size: var(--career-detail-value-text-width);
+  max-inline-size: 100%;
+  padding-inline: 0;
+  border: 0;
+  box-shadow: 0 0 0 1px #94a3b8;
+  font-family: var(--document-font-family);
+  font-size: var(--document-font-size);
+}
+
+.career-company-fields > label:first-child input {
+  inline-size: var(--career-company-text-width);
+  max-inline-size: none;
+  font-size: var(--career-company-font-size);
+  font-weight: bold;
+}
+
+.career-period-fields {
+  grid-template-columns: repeat(2, minmax(9rem, 1fr)) minmax(max-content, 1fr);
+}
+
+.career-project-period {
+  grid-template-columns: repeat(2, 10rem) max-content;
+  background: white;
+}
+
+.career-project-details {
+  --document-text-width: var(--career-detail-value-text-width);
+  --document-input-rows: 2;
+}
+
 .career-form-grid .document-text-input {
   --document-line-height: var(--career-detail-line-height);
-  /* PDFの値セルの文字領域。外側の罫線とセルの罫線・余白を引く。 */
-  --document-text-width: calc(
-    (var(--document-content-width) - 1px) * var(--career-field-share)
-    - 1px - 2 * var(--career-detail-padding-inline)
-  );
   margin: 6px 0 0;
 }
 
@@ -89,10 +103,9 @@
   margin: 0;
 }
 
-/* 狭い画面では役割と規模の欄を縦に並べ、入力幅を確保する。 */
+/* 狭い画面ではフォームを1列にする。 */
 @media screen and (max-width: 640px) {
-  .career-form-grid,
-  .career-project-details {
+  .career-form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

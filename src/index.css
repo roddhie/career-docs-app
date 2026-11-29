@@ -8,9 +8,20 @@
   --document-font-family: "Yu Gothic", "Meiryo", sans-serif;
   --document-font-size: 10pt;
   --career-line-height: 1.6;
+  --career-company-font-size: 10.5pt;
+  --career-company-padding-inline: 8px;
+  --career-company-border-width: 4px;
+  --career-company-text-width: calc(
+    var(--document-content-width) - var(--career-company-border-width) - 2 * var(--career-company-padding-inline)
+  );
   --career-detail-line-height: 1.5;
-  --career-detail-label-share: 0.18;
   --career-detail-padding-inline: 8px;
+  /* 「成果・工夫」などの全角5文字、左右の余白、罫線を収める。 */
+  --career-detail-label-width: calc(5 * var(--document-font-size) + 2 * var(--career-detail-padding-inline) + 2px);
+  --career-detail-inner-width: calc(var(--document-content-width) - 1px);
+  --career-detail-value-text-width: calc(
+    var(--career-detail-inner-width) / 2 - var(--career-detail-label-width) - 1px - 2 * var(--career-detail-padding-inline)
+  );
   --resume-line-height: 1.5;
   --resume-text-padding-inline: 3mm;
   --resume-photo-column-width: 35mm;
