@@ -85,6 +85,7 @@ function isProject(value: unknown): boolean {
       'role',
       'teamSize',
     ]) &&
+    (value.developmentEnvironment === undefined || isString(value.developmentEnvironment)) &&
     typeof value.ongoing === 'boolean'
   )
 }

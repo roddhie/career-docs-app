@@ -165,9 +165,10 @@
 }
 
 .career-document .career-company > h3 {
-  padding: 6px 8px;
-  border-left: 4px solid #333;
+  padding: 6px var(--career-company-padding-inline);
+  border-inline-start: var(--career-company-border-width) solid #333;
   background: #f1f5f9;
+  font-size: var(--career-company-font-size);
 }
 
 /* 職歴・プロジェクト用の表 */
@@ -176,11 +177,11 @@
 }
 
 .career-document .career-detail-table .career-label-column {
-  width: calc(100% * var(--career-detail-label-share));
+  width: var(--career-detail-label-width);
 }
 
 .career-document .career-detail-table .career-value-column {
-  width: calc(50% - 100% * var(--career-detail-label-share));
+  width: calc(50% - var(--career-detail-label-width));
 }
 
 /* 既存の技術一覧用の列幅指定を、この表では解除する */
