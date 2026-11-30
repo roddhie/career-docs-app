@@ -43,6 +43,8 @@ type LocalDirectoryHandle = {
     options?: { create?: boolean },
   ) => Promise<LocalFileHandle>
 
+  removeEntry: (name: string) => Promise<void>
+
   values: () => AsyncIterableIterator<
     LocalFileHandle | LocalDirectoryHandle
   >
@@ -378,6 +380,41 @@ function removePhoto() {
     setMessage(`${selectedFileName}を読み込みました。`)
   }
 
+  async function deleteSelectedApplication() {
+    if (!directory || !selectedFileName) return
+
+    const selectedFile = documentFiles.find(
+      (item) => item.fileName === selectedFileName,
+    )
+    if (!selectedFile) return
+
+    const pendingChanges = dirty ? '未保存の入力内容も破棄されます。' : ''
+    if (
+      !window.confirm(
+        `「${selectedFile.label}」を削除しますか？\n` +
+          '削除後はサンプルの書類を表示します。' +
+          pendingChanges,
+      )
+    ) {
+      setMessage('削除をキャンセルしました。')
+      return
+    }
+
+    await directory.getFileHandle(selectedFile.fileName)
+    await directory.removeEntry(selectedFile.fileName)
+
+    setDocumentFiles((files) =>
+      files.filter((item) => item.fileName !== selectedFile.fileName),
+    )
+    setSelectedFileName('')
+    setCurrentFileName(null)
+    setApplication(createSampleApplication())
+    setDirty(true)
+    setActiveTab('basic')
+    setPreviewType('career')
+    setMessage(`${selectedFile.fileName}を削除しました。`)
+  }
+
   function editApplication(
     update: (current: ApplicationDocument) => ApplicationDocument,
   ) {
@@ -671,6 +708,14 @@ function removePhoto() {
             onClick={() => void runOperation(loadApplication)}
           >
             選択した書類を読み込む
+          </button>
+
+          <button
+            type="button"
+            disabled={!directory || !selectedFileName}
+            onClick={() => void runOperation(deleteSelectedApplication)}
+          >
+            選択中の書類を削除する
           </button>
 
           <button
