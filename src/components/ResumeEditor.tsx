@@ -20,6 +20,7 @@ type EntryEditorProps = {
   title: string
   entries: DatedEntry[]
   maxRows: number
+  showRowCount?: boolean
   onChange: (entries: DatedEntry[]) => void
 }
 
@@ -90,20 +91,23 @@ function EntryEditor({
   title,
   entries,
   maxRows,
+  showRowCount = false,
   onChange,
 }: EntryEditorProps) {
-  function addEntry() {
-    if (entries.length >= maxRows) return
+  const canAddEntry = entries.length < maxRows
 
-    onChange([
-      ...entries,
-      {
-        id: crypto.randomUUID(),
-        year: '',
-        month: '',
-        description: '',
-      },
-    ])
+  function insertEntry(index: number, source?: DatedEntry) {
+    if (!canAddEntry) return
+
+    const nextEntries = [...entries]
+    nextEntries.splice(index, 0, {
+      year: '',
+      month: '',
+      description: '',
+      ...source,
+      id: crypto.randomUUID(),
+    })
+    onChange(nextEntries)
   }
 
   function updateEntry(
@@ -139,7 +143,23 @@ function EntryEditor({
 
   return (
     <section className="entry-editor">
-      <h3>{title}</h3>
+      <h3>
+        {title}
+        {showRowCount && (
+          <span className="resume-entry-count">現在 {entries.length} / {maxRows}行</span>
+        )}
+      </h3>
+
+      {entries.length === 0 && (
+        <div className="resume-entry-actions">
+          <RowActionButton
+            action="add"
+            rowLabel={title}
+            disabled={!canAddEntry}
+            onClick={() => insertEntry(0)}
+          />
+        </div>
+      )}
 
       {entries.map((entry, index) => {
         const rowLabel = `${title} ${index + 1}行目`
@@ -200,19 +220,29 @@ function EntryEditor({
                 </div>
               </div>
 
-              <RowActionButton action="delete" rowLabel={rowLabel} onClick={() => removeEntry(index)} />
+              <div className="resume-entry-actions">
+                <RowActionButton
+                  action="add"
+                  rowLabel={`${rowLabel}の下`}
+                  disabled={!canAddEntry}
+                  onClick={() => insertEntry(index + 1)}
+                />
+                <RowActionButton
+                  action="duplicate"
+                  rowLabel={rowLabel}
+                  disabled={!canAddEntry}
+                  onClick={() => insertEntry(index + 1, entry)}
+                />
+                <RowActionButton
+                  action="delete"
+                  rowLabel={rowLabel}
+                  onClick={() => removeEntry(index)}
+                />
+              </div>
             </div>
           </fieldset>
         )
       })}
-
-      <button
-        type="button"
-        disabled={entries.length >= maxRows}
-        onClick={addEntry}
-      >
-        {title}を追加
-      </button>
     </section>
   )
 }
@@ -360,6 +390,7 @@ export default function ResumeEditor({
         title="免許・資格"
         entries={profile.qualifications}
         maxRows={8}
+        showRowCount
         onChange={(entries) => updateProfile({ qualifications: entries })}
       />
 

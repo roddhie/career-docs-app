@@ -92,8 +92,11 @@
   white-space: nowrap;
 }
 
-.resume-entry-row + button {
-  margin-block-start: 8px;
+.resume-entry-count {
+  display: inline-block;
+  margin-inline-start: 12px;
+  font-size: 0.875rem;
+  font-weight: 400;
 }
 
 .resume-entry-fields {
@@ -136,7 +139,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.resume-entry-with-actions > .row-action-button {
+.resume-entry-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.resume-entry-with-actions > .resume-entry-actions {
   margin-block-start: 20px;
 }
 
