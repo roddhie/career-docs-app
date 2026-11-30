@@ -21,7 +21,6 @@ type EntryEditorProps = {
   entries: DatedEntry[]
   maxRows: number
   onChange: (entries: DatedEntry[]) => void
-  compact?: boolean
 }
 
 type AddressEditorProps = {
@@ -92,7 +91,6 @@ function EntryEditor({
   entries,
   maxRows,
   onChange,
-  compact = false,
 }: EntryEditorProps) {
   function addEntry() {
     if (entries.length >= maxRows) return
@@ -140,23 +138,21 @@ function EntryEditor({
   }
 
   return (
-    <section className={compact ? 'entry-editor resume-history-editor' : 'entry-editor'}>
+    <section className="entry-editor">
       <h3>{title}</h3>
 
       {entries.map((entry, index) => {
         const rowLabel = `${title} ${index + 1}行目`
 
         return (
-          <fieldset key={entry.id} className="entry-row resume-entry-row">
+          <fieldset key={entry.id} className="resume-entry-row">
             <legend>{rowLabel}</legend>
 
             <div className="resume-entry-with-actions">
               <div className="resume-entry-move-buttons">
-                {compact && (
-                  <span className="resume-entry-number" aria-hidden="true">
-                    {index + 1}
-                  </span>
-                )}
+                <span className="resume-entry-number" aria-hidden="true">
+                  {index + 1}
+                </span>
                 <RowActionButton
                   action="up"
                   rowLabel={rowLabel}
@@ -347,7 +343,6 @@ export default function ResumeEditor({
         entries={profile.education}
         maxRows={21 - profile.employment.length}
         onChange={(entries) => updateProfile({ education: entries })}
-        compact
       />
 
       <EntryEditor
@@ -355,7 +350,6 @@ export default function ResumeEditor({
         entries={profile.employment}
         maxRows={21 - profile.education.length}
         onChange={(entries) => updateProfile({ employment: entries })}
-        compact
       />
 
       <p>
