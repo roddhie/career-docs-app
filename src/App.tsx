@@ -15,6 +15,10 @@ import { isProfileFile } from './utils/validateProfileFile'
 import { checkDocument } from './utils/checkDocument'
 import { savePhoto, loadPhoto } from './utils/photoStorage'
 import { useResumePhoto } from './hooks/useResumePhoto'
+import {
+  DocumentManagementPanel,
+  type DocumentFileItem,
+} from './components/organisms/DocumentManagementPanel'
 
 type WritableFile = {
   write: (data: string | Blob) => Promise<void>
@@ -57,11 +61,6 @@ type DirectoryPickerWindow = Window & {
 }
 
 type EditorTab = 'basic' | 'resume' | 'career' | 'preview'
-
-type DocumentFileItem = {
-  fileName: string
-  label: string
-}
 
 async function listDocumentFiles(
   directory: LocalDirectoryHandle,
@@ -634,104 +633,23 @@ function removePhoto() {
         </p>
       )}
 
-      <fieldset disabled={busy}>
-        <legend>書類の管理・保存</legend>
-
-        <div className="actions">
-          <button
-            type="button"
-            disabled={!supported}
-            onClick={() => void runOperation(selectDirectory)}
-          >
-            保存フォルダを選択
-          </button>
-
-          <button
-            type="button"
-            disabled={!directory}
-            onClick={() => void runOperation(saveApplication)}
-          >
-            編集中の書類を保存
-          </button>
-
-          <button
-            type="button"
-            onClick={duplicateApplication}
-          >
-            別企業用に複製
-          </button>
-        </div>
-
-        <p>保存先：{directory?.name ?? '未選択'}</p>
-        <p>
-          編集中：{application.companyName || '企業名未入力'}
-        </p>
-        <p>
-          保存ファイル：{currentFileName ?? '未保存の新しい書類'}
-        </p>
-        <p>
-          {dirty
-            ? '未保存の変更があります'
-            : '保存済みデータと一致しています'}
-        </p>
-
-        <label>
-          読み込む書類
-          <select
-            value={selectedFileName}
-            disabled={!directory}
-            onChange={(event) =>
-              setSelectedFileName(event.target.value)
-            }
-            style={{
-              display: 'block',
-              width: '100%',
-              padding: '10px',
-              margin: '8px 0 16px',
-              font: 'inherit',
-            }}
-          >
-            <option value="">書類を選択してください</option>
-
-            {documentFiles.map((item) => (
-              <option key={item.fileName} value={item.fileName}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="actions">
-          <button
-            type="button"
-            disabled={!directory || !selectedFileName}
-            onClick={() => void runOperation(loadApplication)}
-          >
-            選択した書類を読み込む
-          </button>
-
-          <button
-            type="button"
-            disabled={!directory || !selectedFileName}
-            onClick={() => void runOperation(deleteSelectedApplication)}
-          >
-            選択中の書類を削除する
-          </button>
-
-          <button
-            type="button"
-            disabled={!directory}
-            onClick={() => void runOperation(refreshDocumentFiles)}
-          >
-            一覧を更新
-          </button>
-        </div>
-
-        <p>
-          一覧で選択しただけでは、編集中の書類は切り替わりません。
-          「選択した書類を読み込む」を押してください。
-        </p>
-      </fieldset>
+      <DocumentManagementPanel
+        supported={supported}
+        busy={busy}
+        dirty={dirty}
+        directoryName={directory?.name ?? null}
+        companyName={application.companyName}
+        currentFileName={currentFileName}
+        selectedFileName={selectedFileName}
+        documentFiles={documentFiles}
+        onSelectDirectory={() => void runOperation(selectDirectory)}
+        onSave={() => void runOperation(saveApplication)}
+        onDuplicate={duplicateApplication}
+        onSelectFile={setSelectedFileName}
+        onLoad={() => void runOperation(loadApplication)}
+        onDelete={() => void runOperation(deleteSelectedApplication)}
+        onRefresh={() => void runOperation(refreshDocumentFiles)}
+      />
 
       <p role="status">{busy ? '処理中です…' : message}</p>
 
