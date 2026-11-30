@@ -59,12 +59,12 @@ legend {
   font-weight: bold;
 }
 
-label {
+label:where(:not(.MuiInputLabel-root)) {
   display: block;
   margin-bottom: 6px;
 }
 
-input,
+input:where(:not(.MuiInputBase-input)),
 textarea {
   display: block;
   width: 100%;
@@ -83,7 +83,7 @@ textarea {
   min-inline-size: 0;
 }
 
-.document-editor input:not([type="checkbox"]) {
+.document-editor input:not([type="checkbox"]):where(:not(.MuiInputBase-input)) {
   max-inline-size: var(--document-content-width);
 }
 

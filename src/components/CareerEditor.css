@@ -17,7 +17,8 @@
 }
 
 /* 各項目を表のセルのように表示する */
-:is(.career-form-grid, .career-field-row) > label {
+:is(.career-form-grid, .career-field-row) > label,
+.career-company-name-cell {
   min-width: 0;
   margin: 0;
   padding: var(--career-field-padding);
@@ -38,7 +39,7 @@
   overflow-x: auto;
 }
 
-.career-form-grid input:not([type="checkbox"]) {
+.career-form-grid input:not([type="checkbox"]):where(:not(.MuiInputBase-input)) {
   min-width: 0;
   margin: 6px 0 0;
   padding: 8px;
@@ -68,7 +69,7 @@
   overflow-x: auto;
 }
 
-.career-company-fields input[type="text"] {
+.career-company-fields > label input[type="text"] {
   inline-size: 100%;
   max-inline-size: var(--career-detail-value-text-width);
   padding-inline: 0;
@@ -78,8 +79,9 @@
   font-size: var(--document-font-size);
 }
 
-.career-company-fields > label:first-child input {
+.career-company-name-cell .MuiInputBase-root {
   max-inline-size: var(--career-company-text-width);
+  font-family: var(--document-font-family);
   font-size: var(--career-company-font-size);
   font-weight: bold;
 }

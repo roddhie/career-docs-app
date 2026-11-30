@@ -5,6 +5,7 @@
   PersonalProfile,
 } from '../types/documents'
 import RowActionButton from './RowActionButton'
+import { LabeledTextField } from './molecules/LabeledTextField'
 import './ResumeEditor.css'
 
 type ResumeEditorProps = {
@@ -27,8 +28,8 @@ type EntryEditorProps = {
 type AddressEditorProps = {
   title: string
   address: ContactAddress
+  disabled: boolean
   onChange: (address: ContactAddress) => void
-  compact?: boolean
 }
 
 const personalFields: {
@@ -62,26 +63,22 @@ const addressFields: {
 function AddressEditor({
   title,
   address,
+  disabled,
   onChange,
-  compact = false,
 }: AddressEditorProps) {
   return (
-    <div className={compact ? 'resume-address-fields' : undefined}>
+    <div className="resume-address-fields">
       <h3>{title}</h3>
 
       {addressFields.map((field) => (
-        <label key={field.key}>
-          {field.label}
-          <input
-            value={address[field.key]}
-            onChange={(event) =>
-              onChange({
-                ...address,
-                [field.key]: event.target.value,
-              })
-            }
-          />
-        </label>
+        <LabeledTextField
+          key={field.key}
+          className={field.key === 'addressKana' ? 'resume-address-kana-field' : undefined}
+          label={field.label}
+          value={address[field.key]}
+          disabled={disabled}
+          onChange={(value) => onChange({ ...address, [field.key]: value })}
+        />
       ))}
     </div>
   )
@@ -328,8 +325,8 @@ export default function ResumeEditor({
           <AddressEditor
             title="現住所"
             address={profile.currentAddress}
+            disabled={disabled}
             onChange={(address) => updateProfile({ currentAddress: address })}
-            compact
           />
 
           <label className="checkbox-label">
@@ -349,6 +346,7 @@ export default function ResumeEditor({
             <AddressEditor
               title="別の連絡先"
               address={profile.contactAddress}
+              disabled={disabled}
               onChange={(address) => updateProfile({ contactAddress: address })}
             />
           )}
