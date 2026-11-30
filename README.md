@@ -12,7 +12,9 @@
 
 ## 使用技術
 
-React / TypeScript / Vite / File System Access API
+React / TypeScript / MUI / Vite / File System Access API
+
+書類管理パネルから段階的にMUIを導入しています。コンポーネントの分割方針と検証項目は、[MUI移行ロードマップ](docs/mui-migration-roadmap.md)にまとめています。
 
 バックエンド・データベース・認証は使用していません。
 書類データは、利用者が選択したローカルフォルダに保存します。
