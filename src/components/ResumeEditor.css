@@ -1,3 +1,61 @@
+.resume-application-fields,
+.resume-personal-fields,
+.resume-address-fields {
+  display: grid;
+  align-items: end;
+  gap: 12px;
+}
+
+.resume-application-fields {
+  grid-template-columns: minmax(0, 1fr) clamp(8.5rem, 35%, 12rem);
+  margin-block-end: 12px;
+}
+
+.resume-personal-fields {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 8.5rem minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.45fr);
+}
+
+.resume-address-fields {
+  grid-template-columns: clamp(7rem, 24%, 9rem) minmax(0, 1fr);
+}
+
+.resume-address-fields > h3,
+.resume-address-fields > label:last-child {
+  grid-column: 1 / -1;
+}
+
+.resume-address-fields > h3 {
+  margin-block-end: 0;
+}
+
+:is(.resume-application-fields, .resume-personal-fields, .resume-address-fields) > label {
+  min-inline-size: 0;
+  margin-block-end: 0;
+}
+
+.document-editor :is(.resume-application-fields, .resume-personal-fields, .resume-address-fields) input {
+  max-inline-size: none;
+  margin-block-end: 0;
+}
+
+@media (max-width: 760px) {
+  .resume-personal-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .resume-personal-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 360px) {
+  .resume-personal-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .resume-text-field {
   overflow-x: auto;
   padding-inline: 2px;
