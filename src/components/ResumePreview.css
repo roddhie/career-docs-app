@@ -236,6 +236,5 @@
   .resume-page {
     box-sizing: content-box;
     width: var(--document-content-width);
-    margin-inline: auto;
   }
 }
