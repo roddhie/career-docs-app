@@ -10,7 +10,7 @@
 | 2. 単行入力の共有 | 完了 | 住所と職歴の会社名にLabeledTextFieldを導入し、文字列を返すpropsを共通化。[Issue #30](https://github.com/roddhie/career-docs-app/issues/30) · [PR #31](https://github.com/roddhie/career-docs-app/pull/31) | 別連絡先や別の職歴に影響せず、保存・再読込後も正しい項目に値が残る |
 | 3. 入力部品の展開 | 完了 | 基本情報と職歴・プロジェクトの単行入力に展開し、ラベル付きチェック項目をCheckboxFieldにまとめた。[Issue #32](https://github.com/roddhie/career-docs-app/issues/32) · [PR #33](https://github.com/roddhie/career-docs-app/pull/33) | ラベルのクリックとキーボードで操作でき、チェックによる表示・無効状態の切り替えと改ページ指定が機能する |
 | 4. パネルとタブ | 完了 | 共通プロフィール、顔写真、印刷操作をパネル単位に分割。EditorTabsが4タブの選択を通知。[Issue #34](https://github.com/roddhie/career-docs-app/issues/34) · [PR #35](https://github.com/roddhie/career-docs-app/pull/35) | 写真の再選択、プロフィールからの新規作成、印刷エラーと警告の区別、タブをまたぐ編集内容の保持を確認 |
-| 5. 行操作と画面配置 | 計画 | RowActionButtonにIconButtonを導入。DocumentWorkspaceTemplateに画面配置を集約。それぞれ別の差分で確認 | 行ごとの読み上げ名・移動制限が正しく、印刷時は選択した帳票だけが表示される |
+| 5. 行操作と画面配置 | 作業中 | RowActionButtonにIconButtonを導入。DocumentWorkspaceTemplateに画面配置を集約。それぞれ別の差分で確認。[Issue #36](https://github.com/roddhie/career-docs-app/issues/36) | 行ごとの読み上げ名・移動制限が正しく、印刷時は選択した帳票だけが表示される |
 | 6. 帳票との照合 | 計画 | 長文欄とSkillsTableは、折り返し・列幅・印刷結果を比較してMUIの適用範囲を決める | ドラッグと矢印キーによる列幅変更が帳票に反映され、履歴書はA4・2ページ、職務経歴書は指定位置で改ページされる |
 
 ## 第1段階で確認できたこと
