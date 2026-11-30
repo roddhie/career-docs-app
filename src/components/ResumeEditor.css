@@ -15,7 +15,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.resume-personal-fields > label:nth-last-child(-n + 2) {
+.resume-personal-fields > .resume-personal-field-wide {
   grid-column: span 2;
 }
 
@@ -32,14 +32,8 @@
   margin-block-end: 0;
 }
 
-:is(.resume-application-fields, .resume-personal-fields) > label {
-  min-inline-size: 0;
-  margin-block-end: 0;
-}
-
-.document-editor :is(.resume-application-fields, .resume-personal-fields) input {
-  max-inline-size: none;
-  margin-block-end: 0;
+.resume-job-title-field {
+  max-inline-size: var(--document-content-width);
 }
 
 @media (max-width: 680px) {
@@ -47,7 +41,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .resume-personal-fields > label:nth-last-child(-n + 2) {
+  .resume-personal-fields > .resume-personal-field-wide {
     grid-column: auto;
   }
 }

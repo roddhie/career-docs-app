@@ -5,7 +5,8 @@
   PersonalProfile,
 } from '../types/documents'
 import RowActionButton from './RowActionButton'
-import { LabeledTextField } from './molecules/LabeledTextField'
+import { CheckboxField } from './molecules/CheckboxField'
+import { LabeledTextField, type LabeledTextFieldType } from './molecules/LabeledTextField'
 import './ResumeEditor.css'
 
 type ResumeEditorProps = {
@@ -41,14 +42,15 @@ const personalFields: {
     | 'phone'
     | 'email'
   label: string
-  type: string
+  type: LabeledTextFieldType
+  className?: string
 }[] = [
   { key: 'fullName', label: '氏名', type: 'text' },
   { key: 'fullNameKana', label: 'ふりがな', type: 'text' },
   { key: 'birthDate', label: '生年月日', type: 'date' },
   { key: 'gender', label: '性別（任意・空欄可）', type: 'text' },
-  { key: 'phone', label: '電話番号', type: 'tel' },
-  { key: 'email', label: 'メールアドレス', type: 'email' },
+  { key: 'phone', label: '電話番号', type: 'tel', className: 'resume-personal-field-wide' },
+  { key: 'email', label: 'メールアドレス', type: 'email', className: 'resume-personal-field-wide' },
 ]
 
 const addressFields: {
@@ -270,55 +272,43 @@ export default function ResumeEditor({
       {section === 'basic' && (
         <>
           <div className="resume-application-fields">
-            <label>
-              応募先企業
-              <input
-                value={application.companyName}
-                onChange={(event) => {
-                  const value = event.target.value
-                  onChange((current) => ({ ...current, companyName: value }))
-                }}
-              />
-            </label>
+            <LabeledTextField
+              label="応募先企業"
+              value={application.companyName}
+              disabled={disabled}
+              onChange={(companyName) => onChange((current) => ({ ...current, companyName }))}
+            />
 
-            <label>
-              書類の日付
-              <input
-                type="date"
-                value={application.documentDate}
-                onChange={(event) => {
-                  const value = event.target.value
-                  onChange((current) => ({ ...current, documentDate: value }))
-                }}
-              />
-            </label>
+            <LabeledTextField
+              label="書類の日付"
+              type="date"
+              value={application.documentDate}
+              disabled={disabled}
+              onChange={(documentDate) => onChange((current) => ({ ...current, documentDate }))}
+            />
           </div>
 
-          <label>
-            応募職種
-            <input
-              value={application.jobTitle}
-              onChange={(event) => {
-                const value = event.target.value
-                onChange((current) => ({ ...current, jobTitle: value }))
-              }}
-            />
-          </label>
+          <LabeledTextField
+            className="resume-job-title-field"
+            label="応募職種"
+            value={application.jobTitle}
+            disabled={disabled}
+            onChange={(jobTitle) => onChange((current) => ({ ...current, jobTitle }))}
+          />
 
           <h3>基本情報</h3>
 
           <div className="resume-personal-fields">
             {personalFields.map((field) => (
-              <label key={field.key}>
-                {field.label}
-                <input
-                  type={field.type}
-                  value={profile[field.key]}
-                  onChange={(event) =>
-                    updateProfile({ [field.key]: event.target.value })
-                  }
-                />
-              </label>
+              <LabeledTextField
+                key={field.key}
+                className={field.className}
+                label={field.label}
+                type={field.type}
+                value={profile[field.key]}
+                disabled={disabled}
+                onChange={(value) => updateProfile({ [field.key]: value })}
+              />
             ))}
           </div>
 
@@ -329,18 +319,14 @@ export default function ResumeEditor({
             onChange={(address) => updateProfile({ currentAddress: address })}
           />
 
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={profile.useCurrentAddressForContact}
-              onChange={(event) =>
-                updateProfile({
-                  useCurrentAddressForContact: event.target.checked,
-                })
-              }
-            />
-            連絡先は現住所と同じ
-          </label>
+          <CheckboxField
+            label="連絡先は現住所と同じ"
+            checked={profile.useCurrentAddressForContact}
+            disabled={disabled}
+            onChange={(useCurrentAddressForContact) =>
+              updateProfile({ useCurrentAddressForContact })
+            }
+          />
 
           {!profile.useCurrentAddressForContact && (
             <AddressEditor
