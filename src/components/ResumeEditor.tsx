@@ -27,6 +27,7 @@ type AddressEditorProps = {
   title: string
   address: ContactAddress
   onChange: (address: ContactAddress) => void
+  compact?: boolean
 }
 
 const personalFields: {
@@ -61,9 +62,10 @@ function AddressEditor({
   title,
   address,
   onChange,
+  compact = false,
 }: AddressEditorProps) {
   return (
-    <div>
+    <div className={compact ? 'resume-address-fields' : undefined}>
       <h3>{title}</h3>
 
       {addressFields.map((field) => (
@@ -239,83 +241,86 @@ export default function ResumeEditor({
 
       {section === 'basic' && (
         <>
-      <label>
-        応募先企業
-        <input
-          value={application.companyName}
-          onChange={(event) => {
-            const value = event.target.value
-            onChange((current) => ({ ...current, companyName: value }))
-          }}
-        />
-      </label>
+          <div className="resume-application-fields">
+            <label>
+              応募先企業
+              <input
+                value={application.companyName}
+                onChange={(event) => {
+                  const value = event.target.value
+                  onChange((current) => ({ ...current, companyName: value }))
+                }}
+              />
+            </label>
 
-      <label>
-        応募職種
-        <input
-          value={application.jobTitle}
-          onChange={(event) => {
-            const value = event.target.value
-            onChange((current) => ({ ...current, jobTitle: value }))
-          }}
-        />
-      </label>
+            <label>
+              書類の日付
+              <input
+                type="date"
+                value={application.documentDate}
+                onChange={(event) => {
+                  const value = event.target.value
+                  onChange((current) => ({ ...current, documentDate: value }))
+                }}
+              />
+            </label>
+          </div>
 
-      <label>
-        書類の日付
-        <input
-          type="date"
-          value={application.documentDate}
-          onChange={(event) => {
-            const value = event.target.value
-            onChange((current) => ({ ...current, documentDate: value }))
-          }}
-        />
-      </label>
+          <label>
+            応募職種
+            <input
+              value={application.jobTitle}
+              onChange={(event) => {
+                const value = event.target.value
+                onChange((current) => ({ ...current, jobTitle: value }))
+              }}
+            />
+          </label>
 
-      <h3>基本情報</h3>
+          <h3>基本情報</h3>
 
-      {personalFields.map((field) => (
-        <label key={field.key}>
-          {field.label}
-          <input
-            type={field.type}
-            value={profile[field.key]}
-            onChange={(event) =>
-              updateProfile({ [field.key]: event.target.value })
-            }
+          <div className="resume-personal-fields">
+            {personalFields.map((field) => (
+              <label key={field.key}>
+                {field.label}
+                <input
+                  type={field.type}
+                  value={profile[field.key]}
+                  onChange={(event) =>
+                    updateProfile({ [field.key]: event.target.value })
+                  }
+                />
+              </label>
+            ))}
+          </div>
+
+          <AddressEditor
+            title="現住所"
+            address={profile.currentAddress}
+            onChange={(address) => updateProfile({ currentAddress: address })}
+            compact
           />
-        </label>
-      ))}
 
-      <AddressEditor
-        title="現住所"
-        address={profile.currentAddress}
-        onChange={(address) => updateProfile({ currentAddress: address })}
-      />
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              checked={profile.useCurrentAddressForContact}
+              onChange={(event) =>
+                updateProfile({
+                  useCurrentAddressForContact: event.target.checked,
+                })
+              }
+            />
+            連絡先は現住所と同じ
+          </label>
 
-      <label className="checkbox-label">
-        <input
-          type="checkbox"
-          checked={profile.useCurrentAddressForContact}
-          onChange={(event) =>
-            updateProfile({
-              useCurrentAddressForContact: event.target.checked,
-            })
-          }
-        />
-        連絡先は現住所と同じ
-      </label>
-
-      {!profile.useCurrentAddressForContact && (
-        <AddressEditor
-          title="別の連絡先"
-          address={profile.contactAddress}
-          onChange={(address) =>
-            updateProfile({ contactAddress: address })
-          }
-        />
-      )}
+          {!profile.useCurrentAddressForContact && (
+            <AddressEditor
+              title="別の連絡先"
+              address={profile.contactAddress}
+              onChange={(address) => updateProfile({ contactAddress: address })}
+            />
+          )}
         </>
       )}
 
