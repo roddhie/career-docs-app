@@ -18,7 +18,7 @@
 
 /* 各項目を表のセルのように表示する */
 :is(.career-form-grid, .career-field-row) > label,
-.career-company-name-cell {
+.career-field-cell {
   min-width: 0;
   margin: 0;
   padding: var(--career-field-padding);
@@ -27,7 +27,6 @@
 }
 
 /* プロジェクト名と長文欄はフォームの全幅を使う */
-.career-form-grid > label:first-child,
 .career-form-grid > .career-field-wide {
   grid-column: 1 / -1;
 }
@@ -37,12 +36,6 @@
   grid-column: 1 / -1;
   gap: 1px;
   overflow-x: auto;
-}
-
-.career-form-grid input:not([type="checkbox"]):where(:not(.MuiInputBase-input)) {
-  min-width: 0;
-  margin: 6px 0 0;
-  padding: 8px;
 }
 
 .career-company-fields,
@@ -69,12 +62,8 @@
   overflow-x: auto;
 }
 
-.career-company-fields > label input[type="text"] {
-  inline-size: 100%;
+.career-employment-type-cell .MuiInputBase-root {
   max-inline-size: var(--career-detail-value-text-width);
-  padding-inline: 0;
-  border: 0;
-  box-shadow: 0 0 0 1px #94a3b8;
   font-family: var(--document-font-family);
   font-size: var(--document-font-size);
 }
@@ -91,7 +80,7 @@
 }
 
 .career-project-period {
-  grid-template-columns: repeat(2, 10rem) max-content;
+  grid-template-columns: repeat(2, 10rem) minmax(0, max-content);
   background: white;
 }
 
@@ -105,20 +94,33 @@
   margin: 6px 0 0;
 }
 
-:is(.career-form-grid, .career-field-row) > .checkbox-label {
-  align-items: center;
-  gap: 8px;
-}
-
-.career-form-grid input[type="checkbox"] {
-  flex: 0 0 auto;
-  width: auto;
-  margin: 0;
-}
-
 /* 狭い画面ではフォームを1列にする。 */
 @media screen and (max-width: 640px) {
   .career-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .career-period-fields,
+  .career-project-period {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .career-field-row > .career-period-check {
+    grid-column: 1 / -1;
+  }
+
+  :is(.career-period-fields, .career-project-period) > .career-field-cell {
+    padding-inline: 8px;
+  }
+
+  :is(.career-period-fields, .career-project-period) .MuiInputBase-root {
+    font-size: 0.875rem;
+  }
+}
+
+@media screen and (max-width: 380px) {
+  .career-period-fields,
+  .career-project-period {
     grid-template-columns: minmax(0, 1fr);
   }
 }

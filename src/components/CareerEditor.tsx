@@ -1,4 +1,5 @@
 import SkillsTable from './SkillsTable'
+import { CheckboxField } from './molecules/CheckboxField'
 import { LabeledTextField } from './molecules/LabeledTextField'
 import type {
   ApplicationDocument,
@@ -17,42 +18,26 @@ type Props = {
   ) => void
 }
 
-type TextFieldProps = {
+type MultilineFieldProps = {
   label: string
   value: string
   onChange: (value: string) => void
-  multiline?: boolean
-  type?: 'text' | 'month'
-  disabled?: boolean
 }
 
-function TextField({
+function MultilineField({
   label,
   value,
   onChange,
-  multiline = false,
-  type = 'text',
-  disabled = false,
-}: TextFieldProps) {
-    return (
-    <label className={multiline ? 'career-field-wide document-text-label' : undefined}>
+}: MultilineFieldProps) {
+  return (
+    <label className="career-field-wide document-text-label">
       {label}
-      {multiline ? (
-        <textarea
-          className="document-text-input"
-          rows={4}
-          value={value}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      ) : (
-        <input
-          type={type}
-          value={value}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      )}
+      <textarea
+        className="document-text-input"
+        rows={4}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
     </label>
   )
 }
@@ -320,10 +305,9 @@ export function CareerEditor({
     <fieldset className="document-editor career-editor" disabled={disabled}>
       <legend>職務経歴書の編集</legend>
 
-      <TextField
+      <MultilineField
         label="職務要約"
         value={content.summary}
-        multiline
         onChange={(summary) =>
           updateContent((current) => ({
             ...current,
@@ -389,7 +373,7 @@ export function CareerEditor({
 
             <div className="career-form-grid">
               <div className="career-field-row career-company-fields" role="group" aria-label="会社名と雇用形態">
-                <div className="career-company-name-cell">
+                <div className="career-field-cell career-company-name-cell">
                   <LabeledTextField
                     label="会社名"
                     value={career.companyName}
@@ -400,53 +384,55 @@ export function CareerEditor({
                   />
                 </div>
 
-                <TextField
-                  label="雇用形態"
-                  value={career.employmentType}
-                  onChange={(employmentType) =>
-                    patchCareer(career.id, { employmentType })
-                  }
-                />
+                <div className="career-field-cell career-employment-type-cell">
+                  <LabeledTextField
+                    label="雇用形態"
+                    value={career.employmentType}
+                    disabled={disabled}
+                    onChange={(employmentType) =>
+                      patchCareer(career.id, { employmentType })
+                    }
+                  />
+                </div>
               </div>
 
               <div className="career-field-row career-period-fields" role="group" aria-label="在籍期間">
-                <TextField
-                  label="入社年月"
-                  type="month"
-                  value={career.startDate}
-                  onChange={(startDate) =>
-                    patchCareer(career.id, { startDate })
-                  }
-                />
-
-                <TextField
-                  label="退社年月"
-                  type="month"
-                  value={career.endDate}
-                  disabled={career.ongoing}
-                  onChange={(endDate) =>
-                    patchCareer(career.id, { endDate })
-                  }
-                />
-
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={career.ongoing}
-                    onChange={(event) =>
-                      patchCareer(career.id, {
-                        ongoing: event.target.checked,
-                      })
+                <div className="career-field-cell">
+                  <LabeledTextField
+                    label="入社年月"
+                    type="month"
+                    value={career.startDate}
+                    disabled={disabled}
+                    onChange={(startDate) =>
+                      patchCareer(career.id, { startDate })
                     }
                   />
-                  現在も在籍している
-                </label>
+                </div>
+
+                <div className="career-field-cell">
+                  <LabeledTextField
+                    label="退社年月"
+                    type="month"
+                    value={career.endDate}
+                    disabled={disabled || career.ongoing}
+                    onChange={(endDate) =>
+                      patchCareer(career.id, { endDate })
+                    }
+                  />
+                </div>
+
+                <CheckboxField
+                  className="career-period-check"
+                  label="現在も在籍している"
+                  checked={career.ongoing}
+                  disabled={disabled}
+                  onChange={(ongoing) => patchCareer(career.id, { ongoing })}
+                />
               </div>
 
-              <TextField
+              <MultilineField
                 label="会社の事業内容"
                 value={career.businessDescription}
-                multiline
                 onChange={(businessDescription) =>
                   patchCareer(career.id, {
                     businessDescription,
@@ -464,73 +450,73 @@ export function CareerEditor({
                 </legend>
 
                 <div className="career-form-grid">
-                  <TextField
-                    label="プロジェクト名"
-                    value={project.name}
-                    onChange={(name) =>
-                      updateProject(career.id, project.id, {
-                        name,
-                      })
-                    }
-                  />
-
-                  <div className="career-field-row career-project-period" role="group" aria-label="プロジェクト期間">
-                    <TextField
-                      label="開始年月"
-                      type="month"
-                      value={project.startDate}
-                      onChange={(startDate) =>
-                        updateProject(career.id, project.id, { startDate })
+                  <div className="career-field-cell career-field-wide">
+                    <LabeledTextField
+                      label="プロジェクト名"
+                      value={project.name}
+                      disabled={disabled}
+                      onChange={(name) =>
+                        updateProject(career.id, project.id, { name })
                       }
                     />
-
-                    <TextField
-                      label="終了年月"
-                      type="month"
-                      value={project.endDate}
-                      disabled={project.ongoing}
-                      onChange={(endDate) =>
-                        updateProject(career.id, project.id, { endDate })
-                      }
-                    />
-
-                    <label className="checkbox-label">
-                      <input
-                        type="checkbox"
-                        checked={project.ongoing}
-                        onChange={(event) =>
-                          updateProject(career.id, project.id, {
-                            ongoing: event.target.checked,
-                          })
-                        }
-                      />
-                      現在も参画している
-                    </label>
                   </div>
 
-                  <TextField
+                  <div className="career-field-row career-project-period" role="group" aria-label="プロジェクト期間">
+                    <div className="career-field-cell">
+                      <LabeledTextField
+                        label="開始年月"
+                        type="month"
+                        value={project.startDate}
+                        disabled={disabled}
+                        onChange={(startDate) =>
+                          updateProject(career.id, project.id, { startDate })
+                        }
+                      />
+                    </div>
+
+                    <div className="career-field-cell">
+                      <LabeledTextField
+                        label="終了年月"
+                        type="month"
+                        value={project.endDate}
+                        disabled={disabled || project.ongoing}
+                        onChange={(endDate) =>
+                          updateProject(career.id, project.id, { endDate })
+                        }
+                      />
+                    </div>
+
+                    <CheckboxField
+                      className="career-period-check"
+                      label="現在も参画している"
+                      checked={project.ongoing}
+                      disabled={disabled}
+                      onChange={(ongoing) =>
+                        updateProject(career.id, project.id, { ongoing })
+                      }
+                    />
+                  </div>
+
+                  <MultilineField
                     label="プロジェクトの概要"
                     value={project.overview}
-                    multiline
                     onChange={(overview) =>
                       updateProject(career.id, project.id, { overview })
                     }
                   />
 
                   <div className="career-field-row career-project-details">
-                    <TextField
+                    <MultilineField
                       label="担当した役割"
                       value={project.role}
-                      multiline
                       onChange={(role) =>
                         updateProject(career.id, project.id, { role })
                       }
                     />
 
-                    <TextField
+                    <MultilineField
                       label="プロジェクト規模（例：5名）"
                       value={project.teamSize}
-                      multiline
                       onChange={(teamSize) =>
                         updateProject(career.id, project.id, { teamSize })
                       }
@@ -538,11 +524,10 @@ export function CareerEditor({
                   </div>
 
                   {projectFields.map(({ key, label }) => (
-                    <TextField
+                    <MultilineField
                       key={key}
                       label={label}
                       value={project[key] ?? ''}
-                      multiline
                       onChange={(value) =>
                         updateProject(career.id, project.id, {
                           [key]: value,
@@ -621,10 +606,9 @@ export function CareerEditor({
         </button>
       </section>
 
-      <TextField
+      <MultilineField
         label="自己PR"
         value={content.selfPromotion}
-        multiline
         onChange={(selfPromotion) =>
           updateContent((current) => ({
             ...current,

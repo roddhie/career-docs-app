@@ -3,6 +3,7 @@ import type {
   CareerSectionId,
   DocumentLayout,
 } from '../types/documents'
+import { CheckboxField } from './molecules/CheckboxField'
 
 type Props = {
   application: ApplicationDocument
@@ -99,27 +100,21 @@ export function CareerLayoutEditor({
             </button>
           </div>
 
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={layout.pageBreakBeforeSectionIds.includes(
-                sectionId,
-              )}
-              onChange={(event) => {
-                const checked = event.target.checked
-
-                updateLayout((current) => ({
-                  ...current,
-                  pageBreakBeforeSectionIds: toggleItem(
-                    current.pageBreakBeforeSectionIds,
-                    sectionId,
-                    checked,
-                  ),
-                }))
-              }}
-            />
-            この項目を新しいページから始める
-          </label>
+          <CheckboxField
+            label="この項目を新しいページから始める"
+            checked={layout.pageBreakBeforeSectionIds.includes(sectionId)}
+            disabled={disabled}
+            onChange={(checked) =>
+              updateLayout((current) => ({
+                ...current,
+                pageBreakBeforeSectionIds: toggleItem(
+                  current.pageBreakBeforeSectionIds,
+                  sectionId,
+                  checked,
+                ),
+              }))
+            }
+          />
         </fieldset>
       ))}
 
@@ -131,56 +126,39 @@ export function CareerLayoutEditor({
             {career.companyName || `職歴 ${careerIndex + 1}`}
           </legend>
 
-          <label className="checkbox-label">
-            <input
-              type="checkbox"
-              checked={layout.pageBreakBeforeCareerIds.includes(
-                career.id,
-              )}
-              onChange={(event) => {
-                const checked = event.target.checked
+          <CheckboxField
+            label="この職歴を新しいページから始める"
+            checked={layout.pageBreakBeforeCareerIds.includes(career.id)}
+            disabled={disabled}
+            onChange={(checked) =>
+              updateLayout((current) => ({
+                ...current,
+                pageBreakBeforeCareerIds: toggleItem(
+                  current.pageBreakBeforeCareerIds,
+                  career.id,
+                  checked,
+                ),
+              }))
+            }
+          />
 
+          {career.projects.map((project, projectIndex) => (
+            <CheckboxField
+              key={project.id}
+              label={`「${project.name || `プロジェクト ${projectIndex + 1}`}」を新しいページから始める`}
+              checked={layout.pageBreakBeforeProjectIds.includes(project.id)}
+              disabled={disabled}
+              onChange={(checked) =>
                 updateLayout((current) => ({
                   ...current,
-                  pageBreakBeforeCareerIds: toggleItem(
-                    current.pageBreakBeforeCareerIds,
-                    career.id,
+                  pageBreakBeforeProjectIds: toggleItem(
+                    current.pageBreakBeforeProjectIds,
+                    project.id,
                     checked,
                   ),
                 }))
-              }}
+              }
             />
-            この職歴を新しいページから始める
-          </label>
-
-          {career.projects.map((project, projectIndex) => (
-            <label
-              key={project.id}
-              className="checkbox-label"
-            >
-              <input
-                type="checkbox"
-                checked={layout.pageBreakBeforeProjectIds.includes(
-                  project.id,
-                )}
-                onChange={(event) => {
-                  const checked = event.target.checked
-
-                  updateLayout((current) => ({
-                    ...current,
-                    pageBreakBeforeProjectIds: toggleItem(
-                      current.pageBreakBeforeProjectIds,
-                      project.id,
-                      checked,
-                    ),
-                  }))
-                }}
-              />
-              「
-              {project.name ||
-                `プロジェクト ${projectIndex + 1}`}
-              」を新しいページから始める
-            </label>
           ))}
         </fieldset>
       ))}
