@@ -24,7 +24,7 @@
 }
 
 .resume-address-fields > h3,
-.resume-address-fields > label:last-child {
+.resume-address-fields > .resume-address-kana-field {
   grid-column: 1 / -1;
 }
 
@@ -32,12 +32,12 @@
   margin-block-end: 0;
 }
 
-:is(.resume-application-fields, .resume-personal-fields, .resume-address-fields) > label {
+:is(.resume-application-fields, .resume-personal-fields) > label {
   min-inline-size: 0;
   margin-block-end: 0;
 }
 
-.document-editor :is(.resume-application-fields, .resume-personal-fields, .resume-address-fields) input {
+.document-editor :is(.resume-application-fields, .resume-personal-fields) input {
   max-inline-size: none;
   margin-block-end: 0;
 }

@@ -1,4 +1,5 @@
 import SkillsTable from './SkillsTable'
+import { LabeledTextField } from './molecules/LabeledTextField'
 import type {
   ApplicationDocument,
   CareerEntry,
@@ -388,13 +389,16 @@ export function CareerEditor({
 
             <div className="career-form-grid">
               <div className="career-field-row career-company-fields" role="group" aria-label="会社名と雇用形態">
-                <TextField
-                  label="会社名"
-                  value={career.companyName}
-                  onChange={(companyName) =>
-                    patchCareer(career.id, { companyName })
-                  }
-                />
+                <div className="career-company-name-cell">
+                  <LabeledTextField
+                    label="会社名"
+                    value={career.companyName}
+                    disabled={disabled}
+                    onChange={(companyName) =>
+                      patchCareer(career.id, { companyName })
+                    }
+                  />
+                </div>
 
                 <TextField
                   label="雇用形態"
