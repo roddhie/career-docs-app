@@ -80,6 +80,9 @@ export default function ResumePreview({
   const history: DatedEntry[] = [
     { id: 'heading-education', year: '', month: '', description: '学歴' },
     ...profile.education,
+    ...(content.blankLineBetweenEducationAndEmployment
+      ? [{ id: 'history-blank-line', year: '', month: '', description: '' }]
+      : []),
     { id: 'heading-employment', year: '', month: '', description: '職歴' },
     ...profile.employment,
     { id: 'history-end', year: '', month: '', description: '以上' },
@@ -91,7 +94,7 @@ export default function ResumePreview({
       <article className="resume-document" role="alert">
         <p>
           履歴書の行数上限を超えています。
-          学歴・職歴は見出しを含め24行、免許・資格は8行以内にしてください。
+          学歴・職歴は見出しと空行を含め24行、免許・資格は8行以内にしてください。
         </p>
       </article>
     )
