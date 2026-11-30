@@ -20,6 +20,7 @@ type EntryEditorProps = {
   title: string
   entries: DatedEntry[]
   maxRows: number
+  showRowCount?: boolean
   onChange: (entries: DatedEntry[]) => void
 }
 
@@ -90,20 +91,23 @@ function EntryEditor({
   title,
   entries,
   maxRows,
+  showRowCount = false,
   onChange,
 }: EntryEditorProps) {
-  function addEntry() {
-    if (entries.length >= maxRows) return
+  const canAddEntry = entries.length < maxRows
 
-    onChange([
-      ...entries,
-      {
-        id: crypto.randomUUID(),
-        year: '',
-        month: '',
-        description: '',
-      },
-    ])
+  function insertEntry(index: number, source?: DatedEntry) {
+    if (!canAddEntry) return
+
+    const nextEntries = [...entries]
+    nextEntries.splice(index, 0, {
+      year: '',
+      month: '',
+      description: '',
+      ...source,
+      id: crypto.randomUUID(),
+    })
+    onChange(nextEntries)
   }
 
   function updateEntry(
@@ -139,13 +143,29 @@ function EntryEditor({
 
   return (
     <section className="entry-editor">
-      <h3>{title}</h3>
+      <h3>
+        {title}
+        {showRowCount && (
+          <span className="resume-entry-count">現在 {entries.length} / {maxRows}行</span>
+        )}
+      </h3>
+
+      {entries.length === 0 && (
+        <div className="resume-entry-actions">
+          <RowActionButton
+            action="add"
+            rowLabel={title}
+            disabled={!canAddEntry}
+            onClick={() => insertEntry(0)}
+          />
+        </div>
+      )}
 
       {entries.map((entry, index) => {
         const rowLabel = `${title} ${index + 1}行目`
 
         return (
-          <fieldset key={entry.id} className="entry-row resume-entry-row">
+          <fieldset key={entry.id} className="resume-entry-row">
             <legend>{rowLabel}</legend>
 
             <div className="resume-entry-with-actions">
@@ -164,52 +184,60 @@ function EntryEditor({
                 />
               </div>
 
-              <div className="resume-entry-scroll" role="region" aria-label={`${rowLabel}の入力欄`} tabIndex={0}>
-                <div className="resume-entry-fields">
-                  <label>
-                    年（西暦）
-                    <input
-                      inputMode="numeric"
-                      maxLength={4}
-                      value={entry.year}
-                      onChange={(event) => updateEntry(index, 'year', event.target.value)}
-                    />
-                  </label>
+              <div className="resume-entry-fields">
+                <label>
+                  年（西暦）
+                  <input
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={entry.year}
+                    onChange={(event) => updateEntry(index, 'year', event.target.value)}
+                  />
+                </label>
 
-                  <label>
-                    月
-                    <input
-                      inputMode="numeric"
-                      maxLength={2}
-                      value={entry.month}
-                      onChange={(event) => updateEntry(index, 'month', event.target.value)}
-                    />
-                  </label>
+                <label>
+                  月
+                  <input
+                    inputMode="numeric"
+                    maxLength={2}
+                    value={entry.month}
+                    onChange={(event) => updateEntry(index, 'month', event.target.value)}
+                  />
+                </label>
 
-                  <label>
-                    内容
-                    <textarea
-                      rows={1}
-                      value={entry.description}
-                      onChange={(event) => updateEntry(index, 'description', event.target.value)}
-                    />
-                  </label>
-                </div>
+                <label>
+                  内容
+                  <textarea
+                    rows={1}
+                    value={entry.description}
+                    onChange={(event) => updateEntry(index, 'description', event.target.value)}
+                  />
+                </label>
               </div>
 
-              <RowActionButton action="delete" rowLabel={rowLabel} onClick={() => removeEntry(index)} />
+              <div className="resume-entry-actions">
+                <RowActionButton
+                  action="add"
+                  rowLabel={`${rowLabel}の下`}
+                  disabled={!canAddEntry}
+                  onClick={() => insertEntry(index + 1)}
+                />
+                <RowActionButton
+                  action="duplicate"
+                  rowLabel={rowLabel}
+                  disabled={!canAddEntry}
+                  onClick={() => insertEntry(index + 1, entry)}
+                />
+                <RowActionButton
+                  action="delete"
+                  rowLabel={rowLabel}
+                  onClick={() => removeEntry(index)}
+                />
+              </div>
             </div>
           </fieldset>
         )
       })}
-
-      <button
-        type="button"
-        disabled={entries.length >= maxRows}
-        onClick={addEntry}
-      >
-        {title}を追加
-      </button>
     </section>
   )
 }
@@ -221,7 +249,10 @@ export default function ResumeEditor({
   onChange,
 }: ResumeEditorProps) {
   const profile = application.profile
-  const historyCount = profile.education.length + profile.employment.length
+  const blankLineEnabled = application.resume.blankLineBetweenEducationAndEmployment ?? false
+  const blankLineCount = blankLineEnabled ? 1 : 0
+  const historyRowLimit = 21
+  const historyCount = profile.education.length + profile.employment.length + blankLineCount
 
   function updateProfile(patch: Partial<PersonalProfile>) {
     onChange((current) => ({
@@ -326,37 +357,55 @@ export default function ResumeEditor({
 
       {section === 'resume' && (
         <>
-      <p>
-        学歴・職歴は合計21行まで入力できます。
-        「学歴」「職歴」「以上」は印刷時に自動で追加されます。
-        現在 {historyCount} / 21行です。
-      </p>
-      {historyCount > 21 && (
-        <p role="alert">学歴・職歴の行数を21行以内に調整してください。</p>
-      )}
+      <p>「学歴」「職歴」「以上」は印刷時に自動で追加されます。</p>
 
       <EntryEditor
         title="学歴"
         entries={profile.education}
-        maxRows={21 - profile.employment.length}
+        maxRows={historyRowLimit - profile.employment.length - blankLineCount}
         onChange={(entries) => updateProfile({ education: entries })}
       />
 
       <EntryEditor
         title="職歴"
         entries={profile.employment}
-        maxRows={21 - profile.education.length}
+        maxRows={historyRowLimit - profile.education.length - blankLineCount}
         onChange={(entries) => updateProfile({ employment: entries })}
       />
 
-      <p>
-        「現在に至る」など年月を付けない内容は、年・月を空欄にできます。
-      </p>
+      <div className="resume-history-options">
+        <span>学歴・職歴は現在 {historyCount} / {historyRowLimit}行</span>
+        <button
+          className="resume-history-gap-toggle"
+          type="button"
+          aria-pressed={blankLineEnabled}
+          disabled={!blankLineEnabled && historyCount >= historyRowLimit}
+          onClick={() =>
+            onChange((current) => ({
+              ...current,
+              resume: {
+                ...current.resume,
+                blankLineBetweenEducationAndEmployment:
+                  !current.resume.blankLineBetweenEducationAndEmployment,
+              },
+            }))
+          }
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 21V4m0 1h14l-3 4 3 4H5" />
+          </svg>
+          学歴と職歴の間を1行空ける
+        </button>
+      </div>
+      {historyCount > historyRowLimit && (
+        <p role="alert">学歴・職歴は空行を含めて合計21行以内に調整してください。</p>
+      )}
 
       <EntryEditor
         title="免許・資格"
         entries={profile.qualifications}
         maxRows={8}
+        showRowCount
         onChange={(entries) => updateProfile({ qualifications: entries })}
       />
 

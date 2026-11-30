@@ -163,6 +163,8 @@ export function isApplicationDocument(
     isProfile(value.profile) &&
     isObject(value.resume) &&
     hasStrings(value.resume, ['motivation', 'personalRequests']) &&
+    (value.resume.blankLineBetweenEducationAndEmployment === undefined ||
+      typeof value.resume.blankLineBetweenEducationAndEmployment === 'boolean') &&
     isCareerHistory(value.careerHistory) &&
     isLayout(value.layout)
   )

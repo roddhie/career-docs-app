@@ -33,6 +33,7 @@ export type PersonalProfile = {
 }
 
 export type ResumeContent = {
+  blankLineBetweenEducationAndEmployment?: boolean
   motivation: string
   personalRequests: string
 }

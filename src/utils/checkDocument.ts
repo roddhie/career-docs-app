@@ -158,8 +158,9 @@ export function checkDocument(
       warnings.push('別の連絡先を選択していますが、住所が未入力です。')
     }
 
-    if (profile.education.length + profile.employment.length > 21) {
-      errors.push('履歴書の学歴・職歴は合計21行以内にしてください。')
+    const blankLineCount = resume.blankLineBetweenEducationAndEmployment ? 1 : 0
+    if (profile.education.length + profile.employment.length + blankLineCount > 21) {
+      errors.push('履歴書の学歴・職歴は空行を含めて合計21行以内にしてください。')
     }
 
     if (profile.qualifications.length > 8) {
