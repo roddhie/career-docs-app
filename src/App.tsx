@@ -12,13 +12,17 @@ import ResumeEditor from './components/ResumeEditor'
 import { CareerEditor } from './components/CareerEditor'
 import { createApplicationFromProfile } from './data/createApplicationFromProfile'
 import { isProfileFile } from './utils/validateProfileFile'
-import { checkDocument } from './utils/checkDocument'
+import { checkDocument, type DocumentCheckResult } from './utils/checkDocument'
 import { savePhoto, loadPhoto } from './utils/photoStorage'
 import { useResumePhoto } from './hooks/useResumePhoto'
 import {
   DocumentManagementPanel,
   type DocumentFileItem,
 } from './components/organisms/DocumentManagementPanel'
+import { CommonProfilePanel } from './components/organisms/CommonProfilePanel'
+import { ResumePhotoPanel } from './components/organisms/ResumePhotoPanel'
+import { PreviewControls, type PreviewType } from './components/organisms/PreviewControls'
+import { EditorTabPanel, EditorTabs, type EditorTab } from './components/molecules/EditorTabs'
 
 type WritableFile = {
   write: (data: string | Blob) => Promise<void>
@@ -60,8 +64,6 @@ type DirectoryPickerWindow = Window & {
   }) => Promise<LocalDirectoryHandle>
 }
 
-type EditorTab = 'basic' | 'resume' | 'career' | 'preview'
-
 async function listDocumentFiles(
   directory: LocalDirectoryHandle,
 ): Promise<DocumentFileItem[]> {
@@ -102,13 +104,6 @@ async function listDocumentFiles(
   return items.sort((a, b) => a.label.localeCompare(b.label, 'ja'))
 }
 
-const editorTabs: { id: EditorTab; label: string }[] = [
-  { id: 'basic', label: '基本情報' },
-  { id: 'resume', label: '履歴書' },
-  { id: 'career', label: '職務経歴書' },
-  { id: 'preview', label: 'プレビュー' },
-]
-
 function getErrorMessage(error: unknown): string {
   if (error instanceof DOMException) {
     switch (error.name) {
@@ -135,7 +130,7 @@ export default function App() {
 
   const [directory, setDirectory] =  useState<LocalDirectoryHandle | null>(null)
 
-  const [previewType, setPreviewType] =  useState<'career' | 'resume'>('career')
+  const [previewType, setPreviewType] = useState<PreviewType>('career')
 
   const [activeTab, setActiveTab] = useState<EditorTab>('basic')
 
@@ -153,13 +148,13 @@ export default function App() {
   const operationRunning = useRef(false)
 
   const { photoUrl, photoError, photoLoading } = useResumePhoto(
-  directory,
-  application.profile.photoPath,
-)
-
-const photoNotReady = Boolean(
-  application.profile.photoPath && !photoUrl,
-)
+    directory,
+    application.profile.photoPath,
+  )
+  const hasPhotoPath = Boolean(application.profile.photoPath)
+  const previewPhotoIssue = previewType === 'resume' && hasPhotoPath && !photoUrl
+    ? photoError || '写真を読み込んでいます。表示されてから印刷してください。'
+    : null
 
   const pickerWindow = window as DirectoryPickerWindow
   const supported = typeof pickerWindow.showDirectoryPicker === 'function'
@@ -602,20 +597,23 @@ function removePhoto() {
 
   const documentCheck = checkDocument(application, previewType)
 
+  function getPrintBlockingMessage(result?: DocumentCheckResult) {
+    if (previewPhotoIssue !== null) {
+      return '写真の読み込みが完了していません。基本情報タブで写真を確認してください。'
+    }
+
+    const { errors } = result ?? checkDocument(application, previewType)
+    return errors.length > 0
+      ? '印刷前に、プレビューに表示されたエラーを修正してください。'
+      : null
+  }
+
   function printCurrentDocument() {
     if (operationRunning.current) return
 
-    if (previewType === 'resume' && photoNotReady) {
-      setMessage(
-        '写真の読み込みが完了していません。基本情報タブで写真を確認してください。',
-      )
-      return
-    }
-
-    const result = checkDocument(application, previewType)
-
-    if (result.errors.length > 0) {
-      setMessage('印刷前に、プレビューに表示されたエラーを修正してください。')
+    const blockingMessage = getPrintBlockingMessage()
+    if (blockingMessage) {
+      setMessage(blockingMessage)
       return
     }
 
@@ -653,248 +651,71 @@ function removePhoto() {
 
       <p role="status">{busy ? '処理中です…' : message}</p>
 
-      <nav className="editor-tabs" aria-label="編集画面の切り替え">
-        {editorTabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            disabled={busy}
-            aria-pressed={activeTab === tab.id}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
+      <EditorTabs activeTab={activeTab} onChange={setActiveTab} disabled={busy} />
 
-            {activeTab === 'basic' && (
-        <>
-          <fieldset disabled={busy}>
-            <legend>共通プロフィール</legend>
+      <EditorTabPanel tab="basic" activeTab={activeTab}>
+        <CommonProfilePanel
+          hasDirectory={directory !== null}
+          busy={busy}
+          onSave={() => void runOperation(saveCommonProfile)}
+          onCreate={() => void runOperation(createFromCommonProfile)}
+        />
 
-            <p>
-              氏名・住所・連絡先・学歴・職歴・資格などを、
-              次の応募先にも使えるプロフィールとして保存できます。
-              学歴・職歴・資格は「履歴書」タブで編集してください。
-            </p>
+        <ResumeEditor
+          application={application}
+          disabled={busy}
+          section="basic"
+          onChange={editApplication}
+        />
 
-            <div className="actions">
-              <button
-                type="button"
-                disabled={!directory}
-                onClick={() => void runOperation(saveCommonProfile)}
-              >
-                現在のプロフィールを共通用に保存
-              </button>
+        <ResumePhotoPanel
+          hasDirectory={directory !== null}
+          hasPhotoPath={hasPhotoPath}
+          photoUrl={photoUrl}
+          photoLoading={photoLoading}
+          photoError={photoError}
+          busy={busy}
+          onSelectPhoto={(file) => void runOperation(() => selectPhoto(file))}
+          onRemovePhoto={removePhoto}
+        />
+      </EditorTabPanel>
 
-              <button
-                type="button"
-                disabled={!directory}
-                onClick={() =>
-                  void runOperation(createFromCommonProfile)
-                }
-              >
-                共通プロフィールから新規作成
-              </button>
-            </div>
-
-            <p>
-              共通プロフィールの保存先は、選択中のフォルダ内の
-              profile.jsonです。既存の企業別書類は自動変更されません。
-            </p>
-          </fieldset>
-
-          <ResumeEditor
-            application={application}
-            disabled={busy}
-            section="basic"
-            onChange={editApplication}
-          />
-        </>
-      )}
-
-      {activeTab === 'resume' && (
+      <EditorTabPanel tab="resume" activeTab={activeTab}>
         <ResumeEditor
           application={application}
           disabled={busy}
           section="resume"
           onChange={editApplication}
         />
-      )}
+      </EditorTabPanel>
 
-      {activeTab === 'basic' && (
-        <fieldset disabled={busy}>
-          <legend>顔写真</legend>
+      <EditorTabPanel tab="career" activeTab={activeTab}>
+        <CareerEditor
+          application={application}
+          disabled={busy}
+          onChange={editApplication}
+        />
 
-          <p>
-            JPEG・PNG形式、5MB以下の画像を選択してください。
-            写真は選択中の保存フォルダへコピーされます。
-          </p>
+        <CareerLayoutEditor
+          application={application}
+          disabled={busy}
+          onChange={editApplication}
+        />
+      </EditorTabPanel>
 
-          <label>
-            写真を選択
-            <input
-              type="file"
-              accept="image/jpeg,image/png"
-              disabled={!directory}
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0]
-
-                // 同じファイルを再選択できるようにします。
-                event.currentTarget.value = ''
-
-                if (file) {
-                  void runOperation(() => selectPhoto(file))
-                }
-              }}
-            />
-          </label>
-
-          {!directory && <p>先にデータ保存フォルダを選択してください。</p>}
-
-          {photoLoading && <p role="status">写真を読み込んでいます…</p>}
-
-          {photoError && <p role="alert">{photoError}</p>}
-
-          {photoUrl && (
-            <div>
-              <img
-                src={photoUrl}
-                alt="選択した証明写真"
-                style={{
-                  display: 'block',
-                  width: '120px',
-                  height: '160px',
-                  objectFit: 'contain',
-                  margin: '12px 0',
-                }}
-              />
-            </div>
-          )}
-
-          <button
-            type="button"
-            disabled={!application.profile.photoPath}
-            onClick={removePhoto}
-          >
-            この書類の写真を解除
-          </button>
-
-          <p>
-            選択・解除後は「編集中の書類を保存」を押してください。
-            解除しても、他の書類で使用できるよう画像ファイルは残します。
-          </p>
-        </fieldset>
-      )}
-
-      {activeTab === 'career' && (
-        <>
-          <CareerEditor
-            application={application}
-            disabled={busy}
-            onChange={editApplication}
-          />
-
-          <CareerLayoutEditor
-            application={application}
-            disabled={busy}
-            onChange={editApplication}
-          />
-        </>
-      )}
-
-      {activeTab === 'preview' && (
-        <fieldset disabled={busy}>
-          <legend>プレビュー・印刷</legend>
-
-          {previewType === 'resume' && photoNotReady && (
-            <p role="alert">
-              {photoError ??
-                '写真を読み込んでいます。表示されてから印刷してください。'}
-            </p>
-          )}
-
-          <p>
-            印刷対象：
-            {previewType === 'resume' ? '履歴書' : '職務経歴書'}
-            {' ／ '}
-            {application.companyName || '企業名未入力'}
-          </p>
-
-          {documentCheck.errors.length > 0 && (
-            <div className="document-check document-check-error">
-              <h3>印刷前に修正してください</h3>
-              <ul>
-                {documentCheck.errors.map((error) => (
-                  <li key={error}>{error}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {documentCheck.warnings.length > 0 && (
-            <div className="document-check document-check-warning">
-              <h3>未入力の確認事項</h3>
-              <p>
-                意図した空欄であれば、そのまま印刷できます。
-              </p>
-              <ul>
-                {documentCheck.warnings.map((warning) => (
-                  <li key={warning}>{warning}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {documentCheck.errors.length === 0 &&
-            documentCheck.warnings.length === 0 && (
-              <p>自動チェックの対象項目に問題は見つかりませんでした。</p>
-            )}
-
-          {dirty && (
-            <p>
-              未保存の変更があります。PDFには現在の画面の内容が反映されます。
-              再編集できるよう、JSONも保存してください。
-            </p>
-          )}
-
-          <p>
-            印刷プレビューでA4・倍率100%を確認し、
-            ヘッダーとフッターをオフにしてください。
-            文字の欠け・重なり・空白ページを確認し、
-            履歴書は2ページに収まっていることを確認してください。
-          </p>
-
-          <div className="actions preview-actions">
-            <button
-              type="button"
-              onClick={() => setPreviewType('career')}
-              aria-pressed={previewType === 'career'}
-            >
-              職務経歴書を表示
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setPreviewType('resume')}
-              aria-pressed={previewType === 'resume'}
-            >
-              履歴書を表示
-            </button>
-
-            <button
-              type="button"
-              disabled={
-                documentCheck.errors.length > 0 ||
-                (previewType === 'resume' && photoNotReady)
-              }
-              onClick={printCurrentDocument}
-            >
-              表示中の書類を印刷・PDF保存
-            </button>
-          </div>
-        </fieldset>
-      )}
+      <EditorTabPanel tab="preview" activeTab={activeTab}>
+        <PreviewControls
+          previewType={previewType}
+          companyName={application.companyName}
+          documentCheck={documentCheck}
+          photoIssue={previewPhotoIssue}
+          busy={busy}
+          dirty={dirty}
+          canPrint={!busy && !getPrintBlockingMessage(documentCheck)}
+          onPreviewTypeChange={setPreviewType}
+          onPrint={printCurrentDocument}
+        />
+      </EditorTabPanel>
 
       {previewType === 'career' ? (
         <CareerPreview

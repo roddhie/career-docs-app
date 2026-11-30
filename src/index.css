@@ -115,7 +115,7 @@ textarea {
   outline: 2px solid #1d4ed8;
 }
 
-button:where(:not(.MuiButton-root)) {
+button:where(:not(.MuiButton-root, .MuiTab-root)) {
   padding: 10px 16px;
   border: 1px solid #1d4ed8;
   border-radius: 6px;
@@ -125,7 +125,7 @@ button:where(:not(.MuiButton-root)) {
   cursor: pointer;
 }
 
-button:disabled:where(:not(.MuiButton-root)) {
+button:disabled:where(:not(.MuiButton-root, .MuiTab-root)) {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -146,32 +146,40 @@ button:disabled:where(:not(.MuiButton-root)) {
 }
 
 .editor-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   padding: 12px 0;
 }
 
-.editor-tabs button {
-  flex: 1 1 140px;
-  background: white;
-  color: #1d4ed8;
+.editor-tabs .MuiTabs-list {
+  gap: 8px;
 }
 
-.editor-tabs button[aria-pressed="true"] {
+.editor-tabs .MuiTab-root {
+  min-inline-size: 0;
+  padding-inline: 4px;
+  border-radius: 6px;
+  background: white;
+  color: #1d4ed8;
+  overflow-wrap: anywhere;
+}
+
+.editor-tabs .MuiTab-root.Mui-selected {
   background: #1d4ed8;
   color: white;
   font-weight: bold;
 }
 
-.editor-tabs button:focus-visible {
-  outline: 3px solid #172033;
-  outline-offset: 3px;
+.editor-tabs .MuiTab-root.Mui-disabled {
+  opacity: 0.5;
 }
 
-.preview-actions button[aria-pressed="false"] {
-  background: white;
-  color: #1d4ed8;
+.editor-tabs .MuiTab-root:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+
+.editor-panel .MuiButton-root:focus-visible {
+  outline: 3px solid #172033;
+  outline-offset: 3px;
 }
 
 @media screen {
