@@ -1,3 +1,4 @@
+import IconButton from '@mui/material/IconButton'
 import './RowActionButton.css'
 
 const actions = {
@@ -17,7 +18,7 @@ export default function RowActionButton({ action, rowLabel, disabled, onClick }:
   const { title, label, path } = actions[action]
 
   return (
-    <button
+    <IconButton
       className="row-action-button"
       type="button"
       aria-label={`${rowLabel}${label}`}
@@ -26,6 +27,6 @@ export default function RowActionButton({ action, rowLabel, disabled, onClick }:
       onClick={onClick}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>
-    </button>
+    </IconButton>
   )
 }

@@ -115,7 +115,7 @@ textarea {
   outline: 2px solid #1d4ed8;
 }
 
-button:where(:not(.MuiButton-root, .MuiTab-root)) {
+button:where(:not(.MuiButton-root, .MuiTab-root, .MuiIconButton-root)) {
   padding: 10px 16px;
   border: 1px solid #1d4ed8;
   border-radius: 6px;
@@ -125,7 +125,7 @@ button:where(:not(.MuiButton-root, .MuiTab-root)) {
   cursor: pointer;
 }
 
-button:disabled:where(:not(.MuiButton-root, .MuiTab-root)) {
+button:disabled:where(:not(.MuiButton-root, .MuiTab-root, .MuiIconButton-root)) {
   opacity: 0.5;
   cursor: not-allowed;
 }

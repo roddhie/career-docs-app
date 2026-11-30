@@ -1,12 +1,13 @@
-.row-action-button {
-  display: grid;
+button.row-action-button.MuiIconButton-root {
   width: 28px;
   height: 28px;
-  place-items: center;
   padding: 0;
-  border-color: transparent;
-  background: transparent;
+  border-radius: 6px;
   color: #172033;
+}
+
+.row-action-button:disabled {
+  opacity: 0.5;
 }
 
 .row-action-button:hover:not(:disabled) {
