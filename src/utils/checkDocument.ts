@@ -2,6 +2,7 @@ import type {
   ApplicationDocument,
   DatedEntry,
 } from '../types/documents'
+import { RESUME_HISTORY_INPUT_ROWS, RESUME_QUALIFICATION_ROWS } from './resumeLayout'
 
 export type DocumentCheckResult = {
   errors: string[]
@@ -159,12 +160,12 @@ export function checkDocument(
     }
 
     const blankLineCount = resume.blankLineBetweenEducationAndEmployment ? 1 : 0
-    if (profile.education.length + profile.employment.length + blankLineCount > 21) {
-      errors.push('履歴書の学歴・職歴は空行を含めて合計21行以内にしてください。')
+    if (profile.education.length + profile.employment.length + blankLineCount > RESUME_HISTORY_INPUT_ROWS) {
+      errors.push(`履歴書の学歴・職歴は空行を含めて合計${RESUME_HISTORY_INPUT_ROWS}行以内にしてください。`)
     }
 
-    if (profile.qualifications.length > 8) {
-      errors.push('履歴書の免許・資格は8行以内にしてください。')
+    if (profile.qualifications.length > RESUME_QUALIFICATION_ROWS) {
+      errors.push(`履歴書の免許・資格は${RESUME_QUALIFICATION_ROWS}行以内にしてください。`)
     }
 
     checkEntries(profile.education, '学歴')

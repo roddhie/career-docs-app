@@ -25,6 +25,7 @@
   --career-detail-wide-text-width: calc(var(--career-detail-value-text-width) + var(--career-detail-inner-width) / 2);
   --resume-line-height: 1.5;
   --resume-text-padding-inline: 3mm;
+  --resume-text-width: calc(var(--document-content-width) - 2px - 2 * var(--resume-text-padding-inline));
   --resume-photo-column-width: 35mm;
   --resume-personal-gap: 6mm;
   --resume-history-year-width: 18mm;
@@ -39,6 +40,23 @@
   --workspace-content-width: calc(
     var(--document-content-width) + 2 * (var(--skill-action-width) + var(--editor-panel-padding) + var(--editor-panel-border))
   );
+}
+
+.resume-text-content {
+  font-family: var(--document-font-family);
+  font-size: var(--document-font-size);
+  line-height: var(--resume-line-height);
+  text-rendering: geometricPrecision;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.resume-text-measure {
+  position: fixed;
+  inset: 0 auto auto 0;
+  inline-size: var(--resume-text-width);
+  visibility: hidden;
+  pointer-events: none;
 }
 
 body {

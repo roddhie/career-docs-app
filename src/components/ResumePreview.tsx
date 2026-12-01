@@ -1,11 +1,14 @@
+import type { Ref } from 'react'
 import type {
   DatedEntry,
   PersonalProfile,
   ResumeContent,
 } from '../types/documents'
+import { RESUME_HISTORY_INPUT_ROWS, RESUME_HISTORY_PAGE_ROWS, RESUME_QUALIFICATION_ROWS } from '../utils/resumeLayout'
 import './ResumePreview.css'
 
 type ResumePreviewProps = {
+  ref?: Ref<HTMLElement>
   profile: PersonalProfile
   content: ResumeContent
   documentDate: string
@@ -72,11 +75,13 @@ function HistoryTable({
 }
 
 export default function ResumePreview({
+  ref,
   profile,
   content,
   documentDate,
   photoUrl,
 }: ResumePreviewProps) {
+  const [firstPageRows, secondPageRows] = RESUME_HISTORY_PAGE_ROWS
   const history: DatedEntry[] = [
     { id: 'heading-education', year: '', month: '', description: '学歴' },
     ...profile.education,
@@ -88,12 +93,13 @@ export default function ResumePreview({
   ]
 
   // 行を切り捨てて印刷することを防ぐ。
-  if (history.length > 23 || profile.qualifications.length > 8) {
+  if (history.length > RESUME_HISTORY_INPUT_ROWS + 2 || profile.qualifications.length > RESUME_QUALIFICATION_ROWS) {
     return (
-      <article className="resume-document" role="alert">
+      <article ref={ref} className="resume-document" role="alert">
         <p>
           履歴書の行数上限を超えています。
-          学歴・職歴は見出しと空行を含め23行、免許・資格は8行以内にしてください。
+          学歴・職歴は空行を含めて入力で{RESUME_HISTORY_INPUT_ROWS}行、
+          免許・資格は{RESUME_QUALIFICATION_ROWS}行以内にしてください。
         </p>
       </article>
     )
@@ -104,7 +110,7 @@ export default function ResumePreview({
     : `〒${profile.contactAddress.postalCode} ${profile.contactAddress.address}`
 
   return (
-    <article className="resume-document">
+    <article ref={ref} className="resume-document">
       <section className="resume-page">
         <div className="resume-page-body resume-page-body-first">
           <header className="resume-header">
@@ -177,38 +183,36 @@ export default function ResumePreview({
 
           <HistoryTable
             title="学歴・職歴（各別にまとめて書く）"
-            entries={history.slice(0, 15)}
-            rowCount={15}
+            entries={history.slice(0, firstPageRows)}
+            rowCount={firstPageRows}
           />
         </div>
-
-        <p className="resume-note">※性別欄の記載は任意です。</p>
       </section>
 
       <section className="resume-page">
-        <div className="resume-page-body">
+        <div className="resume-page-body resume-page-body-second">
           <HistoryTable
             title="学歴・職歴（各別にまとめて書く）"
-            entries={history.slice(15)}
-            rowCount={9}
+            entries={history.slice(firstPageRows)}
+            rowCount={secondPageRows}
           />
 
           <HistoryTable
             title="免許・資格"
             entries={profile.qualifications}
-            rowCount={8}
+            rowCount={RESUME_QUALIFICATION_ROWS}
           />
 
           <div className="resume-text-box resume-motivation">
             <span>志望の動機、特技、好きな学科、アピールポイントなど</span>
-            <p>{content.motivation}</p>
+            <p className="resume-text-content">{content.motivation}</p>
           </div>
 
           <div className="resume-text-box resume-requests">
             <span>
               本人希望記入欄（給料・職種・勤務時間・勤務地などの希望）
             </span>
-            <p>{content.personalRequests}</p>
+            <p className="resume-text-content">{content.personalRequests}</p>
           </div>
         </div>
       </section>
