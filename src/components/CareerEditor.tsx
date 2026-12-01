@@ -1,5 +1,6 @@
 import SkillsTable from './SkillsTable'
 import { CheckboxField } from './molecules/CheckboxField'
+import { DocumentMultilineField } from './molecules/DocumentMultilineField'
 import { LabeledTextField } from './molecules/LabeledTextField'
 import type {
   ApplicationDocument,
@@ -18,35 +19,13 @@ type Props = {
   ) => void
 }
 
-type MultilineFieldProps = {
-  label: string
-  value: string
-  onChange: (value: string) => void
-}
-
-function MultilineField({
-  label,
-  value,
-  onChange,
-}: MultilineFieldProps) {
-  return (
-    <label className="career-field-wide document-text-label">
-      {label}
-      <textarea
-        className="document-text-input"
-        rows={4}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
-  )
-}
-
 type RowActionsProps = {
   index: number
   total: number
   onMove: (direction: -1 | 1) => void
   onRemove: () => void
+  addLabel: string
+  onAdd: () => void
 }
 
 function RowActions({
@@ -54,6 +33,8 @@ function RowActions({
   total,
   onMove,
   onRemove,
+  addLabel,
+  onAdd,
 }: RowActionsProps) {
   return (
     <div className="actions">
@@ -73,6 +54,9 @@ function RowActions({
       </button>
       <button type="button" onClick={onRemove}>
         削除
+      </button>
+      <button type="button" onClick={onAdd}>
+        {addLabel}
       </button>
     </div>
   )
@@ -99,6 +83,15 @@ function moveItem<T>(
   reordered.splice(targetIndex, 0, item)
 
   return reordered
+}
+
+function insertAfter<T extends { id: string }>(items: T[], item: T, afterId?: string): T[] {
+  if (afterId === undefined) return [...items, item]
+
+  const index = items.findIndex(({ id }) => id === afterId)
+  if (index === -1) return items
+
+  return [...items.slice(0, index + 1), item, ...items.slice(index + 1)]
 }
 
 function createSkill(): SkillEntry {
@@ -228,6 +221,30 @@ export function CareerEditor({
     }))
   }
 
+  function addSkill(afterId?: string) {
+    const skill = createSkill()
+    updateContent((current) => ({
+      ...current,
+      skills: insertAfter(current.skills, skill, afterId),
+    }))
+  }
+
+  function addCareer(afterId?: string) {
+    const career = createCareer()
+    updateContent((current) => ({
+      ...current,
+      careers: insertAfter(current.careers, career, afterId),
+    }))
+  }
+
+  function addProject(careerId: string, afterId?: string) {
+    const project = createProject()
+    updateCareer(careerId, (current) => ({
+      ...current,
+      projects: insertAfter(current.projects, project, afterId),
+    }))
+  }
+
   function removeCareer(careerId: string) {
     if (
       !window.confirm(
@@ -305,7 +322,7 @@ export function CareerEditor({
     <fieldset className="document-editor career-editor" disabled={disabled}>
       <legend>職務経歴書の編集</legend>
 
-      <MultilineField
+      <DocumentMultilineField
         label="職務要約"
         value={content.summary}
         onChange={(summary) =>
@@ -321,9 +338,9 @@ export function CareerEditor({
 
         <p>
           見出しの境界をドラッグすると、プレビューとPDFの列幅も変わります。
-          狭い画面では表を横にスクロールできます。
+          狭い画面ではページを横にスクロールして、右端の列と操作ボタンを表示できます。
         </p>
-        <div className="skills-editor-scroll" role="region" aria-label="技術・スキルの編集表" tabIndex={0}>
+        <div className="skills-editor" role="region" aria-label="技術・スキルの編集表">
           <SkillsTable
             key={application.id}
             skills={content.skills}
@@ -345,30 +362,18 @@ export function CareerEditor({
                   ),
                 })),
               onRemove: removeSkill,
+              onAdd: addSkill,
             }}
           />
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            const skill = createSkill()
-
-            updateContent((current) => ({
-              ...current,
-              skills: [...current.skills, skill],
-            }))
-          }}
-        >
-          技術・スキルを追加
-        </button>
       </section>
 
       <section className="entry-editor">
         <h3>職歴・プロジェクト</h3>
 
         {content.careers.map((career, careerIndex) => (
-          <fieldset key={career.id} className="entry-row">
+          <fieldset key={career.id} className="entry-row career-record">
             <legend>職歴 {careerIndex + 1}</legend>
 
             <div className="career-form-grid">
@@ -430,7 +435,8 @@ export function CareerEditor({
                 />
               </div>
 
-              <MultilineField
+              <DocumentMultilineField
+                className="career-field-wide"
                 label="会社の事業内容"
                 value={career.businessDescription}
                 onChange={(businessDescription) =>
@@ -442,7 +448,7 @@ export function CareerEditor({
             </div>
 
             {career.projects.map((project, projectIndex) => (
-              <fieldset key={project.id} className="entry-row">
+              <fieldset key={project.id} className="entry-row career-project-editor">
                 <legend>
                   プロジェクト {projectIndex + 1}
                 </legend>
@@ -495,7 +501,8 @@ export function CareerEditor({
                     />
                   </div>
 
-                  <MultilineField
+                  <DocumentMultilineField
+                    className="career-field-wide"
                     label="プロジェクトの概要"
                     value={project.overview}
                     onChange={(overview) =>
@@ -504,7 +511,7 @@ export function CareerEditor({
                   />
 
                   <div className="career-field-row career-project-details">
-                    <MultilineField
+                    <DocumentMultilineField
                       label="担当した役割"
                       value={project.role}
                       onChange={(role) =>
@@ -512,7 +519,7 @@ export function CareerEditor({
                       }
                     />
 
-                    <MultilineField
+                    <DocumentMultilineField
                       label="プロジェクト規模（例：5名）"
                       value={project.teamSize}
                       onChange={(teamSize) =>
@@ -522,7 +529,8 @@ export function CareerEditor({
                   </div>
 
                   {projectFields.map(({ key, label }) => (
-                    <MultilineField
+                    <DocumentMultilineField
+                      className="career-field-wide"
                       key={key}
                       label={label}
                       value={project[key] ?? ''}
@@ -551,23 +559,17 @@ export function CareerEditor({
                   onRemove={() =>
                     removeProject(career.id, project.id)
                   }
+                  addLabel="この職歴にプロジェクトを追加"
+                  onAdd={() => addProject(career.id, project.id)}
                 />
               </fieldset>
             ))}
 
-            <button
-              type="button"
-              onClick={() => {
-                const project = createProject()
-
-                updateCareer(career.id, (current) => ({
-                  ...current,
-                  projects: [...current.projects, project],
-                }))
-              }}
-            >
-              この職歴にプロジェクトを追加
-            </button>
+            {career.projects.length === 0 && (
+              <button type="button" onClick={() => addProject(career.id)}>
+                この職歴にプロジェクトを追加
+              </button>
+            )}
 
             <hr />
 
@@ -585,26 +587,20 @@ export function CareerEditor({
                 }))
               }
               onRemove={() => removeCareer(career.id)}
+              addLabel="職歴を追加"
+              onAdd={() => addCareer(career.id)}
             />
           </fieldset>
         ))}
 
-        <button
-          type="button"
-          onClick={() => {
-            const career = createCareer()
-
-            updateContent((current) => ({
-              ...current,
-              careers: [...current.careers, career],
-            }))
-          }}
-        >
-          職歴を追加
-        </button>
+        {content.careers.length === 0 && (
+          <button type="button" onClick={() => addCareer()}>
+            職歴を追加
+          </button>
+        )}
       </section>
 
-      <MultilineField
+      <DocumentMultilineField
         label="自己PR"
         value={content.selfPromotion}
         onChange={(selfPromotion) =>

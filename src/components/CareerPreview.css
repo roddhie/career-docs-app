@@ -4,6 +4,8 @@
   background: white;
   color: #111;
   border: 1px solid #cbd5e1;
+  box-sizing: content-box;
+  width: var(--document-content-width);
   font-family: var(--document-font-family);
   font-size: var(--document-font-size);
   line-height: var(--career-line-height);
@@ -23,6 +25,11 @@
 .career-document p {
   margin: 6px 0;
   white-space: pre-wrap;
+}
+
+.career-document p,
+.career-document td {
+  text-rendering: geometricPrecision;
 }
 
 .career-document h2 {
@@ -214,13 +221,5 @@
 
   .career-document .career-detail-table .career-long-row {
     break-inside: auto;
-  }
-}
-
-/* A4 minus the 15mm margins on each side: match the editing table. */
-@media screen {
-  .career-document {
-    box-sizing: content-box;
-    width: var(--document-content-width);
   }
 }

@@ -1,6 +1,7 @@
 /* Both editing and output use the same typography and cell geometry. */
 .career-skills-table,
 .career-document .career-skills-table {
+  --skill-fields-width: calc(var(--document-content-width) - 1px);
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
@@ -15,7 +16,7 @@
 .career-document .career-skills-table th,
 .career-document .career-skills-table td {
   border: 1px solid #555;
-  padding: 6px;
+  padding: var(--skill-cell-padding);
   text-align: left;
   vertical-align: top;
   white-space: pre-wrap;
@@ -29,43 +30,26 @@
 }
 
 .career-skills-table td.skill-input-cell {
+  --document-line-height: var(--career-line-height);
+  --document-input-rows: 1;
+  --document-input-padding-block: var(--skill-cell-padding);
+  --document-input-padding-inline: var(--skill-cell-padding);
   padding: 0;
 }
 
-.career-skills-table textarea {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: 6px;
-  border: 0;
+.skill-input-cell .document-multiline-field > .document-multiline-input {
+  max-inline-size: none;
   border-radius: 0;
-  font: inherit;
   color: inherit;
   background: transparent;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  word-break: normal;
-  resize: none;
-  overflow: hidden;
+  box-shadow: none;
 }
 
-.career-skills-table textarea:focus-visible {
-  outline: 2px solid #1d4ed8;
-  outline-offset: -2px;
-}
-
-.skills-editor-scroll {
-  max-width: 100%;
-  overflow-x: auto;
+.skills-editor {
   margin-bottom: 16px;
-  scroll-padding-inline-end: var(--skill-action-width);
-  --skill-action-width: 33px;
 }
 
-.skills-table-editable {
-  --skill-fields-width: calc(var(--document-content-width) - 1px);
+.career-skills-table.skills-table-editable {
   width: calc(var(--document-content-width) + 2 * var(--skill-action-width));
 }
 
@@ -108,13 +92,7 @@
   background: #f8fafc;
 }
 
-.skill-delete-cell {
-  position: sticky;
-  inset-inline-end: 0;
-  box-shadow: inset 1px 0 #555;
-}
-
-.skill-move-buttons {
+.skill-row-actions {
   display: grid;
   gap: 2px;
 }

@@ -1,6 +1,6 @@
 # 編集画面へのMUI導入とコンポーネント設計
 
-履歴書・職務経歴書をブラウザで編集し、A4のPDFとして提出できるアプリの移行記録。編集時の操作にはMUIを取り入れ、入力欄の文字幅・スキル表の列幅・印刷時の改ページは、同じサンプル書類を使って検証する。2026年12月1日時点で第5段階までが main に反映されている。
+履歴書・職務経歴書をブラウザで編集し、A4のPDFとして提出できるアプリの移行記録。編集時の操作にはMUIを取り入れ、入力欄の文字幅・スキル表の列幅・印刷時の改ページは、同じサンプル書類を使って検証する。2026年12月1日時点で全6段階が main に反映されている。
 
 ## 移行のロードマップ
 
@@ -11,7 +11,7 @@
 | 3. 入力部品の展開 | 完了 | 基本情報と職歴・プロジェクトの単行入力に展開し、ラベル付きチェック項目をCheckboxFieldにまとめた。[Issue #32](https://github.com/roddhie/career-docs-app/issues/32) · [PR #33](https://github.com/roddhie/career-docs-app/pull/33) | ラベルのクリックとキーボードで操作でき、チェックによる表示・無効状態の切り替えと改ページ指定が機能する |
 | 4. パネルとタブ | 完了 | 共通プロフィール、顔写真、印刷操作をパネル単位に分割。EditorTabsが4タブの選択を通知。[Issue #34](https://github.com/roddhie/career-docs-app/issues/34) · [PR #35](https://github.com/roddhie/career-docs-app/pull/35) | 写真の再選択、プロフィールからの新規作成、印刷エラーと警告の区別、タブをまたぐ編集内容の保持を確認 |
 | 5. 行操作と画面配置 | 完了 | RowActionButtonにIconButtonを導入。DocumentWorkspaceTemplateに画面配置を集約。それぞれ別の差分で確認。[Issue #36](https://github.com/roddhie/career-docs-app/issues/36) · [PR #37](https://github.com/roddhie/career-docs-app/pull/37) | 行ごとの読み上げ名・移動制限が正しく、印刷時は選択した帳票だけが表示される |
-| 6. 帳票との照合 | 計画 | 長文欄とSkillsTableは、折り返し・列幅・印刷結果を比較してMUIの適用範囲を決める | ドラッグと矢印キーによる列幅変更が帳票に反映され、履歴書はA4・2ページ、職務経歴書は指定位置で改ページされる |
+| 6. 帳票との照合 | 完了 | 全タブ共通の編集幅を設け、狭い画面はページ全体を横スクロールする。長文欄・スキル表をMUI化して帳票と同じ折り返しに揃え、履歴の内容欄を単行化した。[Issue #38](https://github.com/roddhie/career-docs-app/issues/38) · [PR #39](https://github.com/roddhie/career-docs-app/pull/39) | 画面幅を変えても折り返しが同じで右端まで操作できる。列幅変更が帳票に反映され、履歴書はA4・2ページ、職務経歴書は指定位置で改ページされる |
 
 ## 第1段階で確認できたこと
 
