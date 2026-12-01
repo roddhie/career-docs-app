@@ -1,0 +1,11 @@
+.career-layout-section-controls {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.career-layout-section-controls > .MuiFormControlLabel-root {
+  margin: 0;
+  justify-self: start;
+}

@@ -22,7 +22,8 @@ import {
 import { CommonProfilePanel } from './components/organisms/CommonProfilePanel'
 import { ResumePhotoPanel } from './components/organisms/ResumePhotoPanel'
 import { PreviewControls, type PreviewType } from './components/organisms/PreviewControls'
-import { EditorTabPanel, EditorTabs, type EditorTab } from './components/molecules/EditorTabs'
+import type { EditorTab } from './components/molecules/EditorTabs'
+import { DocumentWorkspaceTemplate } from './components/templates/DocumentWorkspaceTemplate'
 
 type WritableFile = {
   write: (data: string | Blob) => Promise<void>
@@ -621,117 +622,114 @@ function removePhoto() {
   }
 
   return (
-    <main data-active-tab={activeTab}>
-      <h1>履歴書・職務経歴書の作成</h1>
-
-      {!supported && (
-        <p role="alert">
-          このブラウザはフォルダ選択に対応していません。
-          ChromeでローカルURLを開いてください。
-        </p>
-      )}
-
-      <DocumentManagementPanel
-        supported={supported}
-        busy={busy}
-        dirty={dirty}
-        directoryName={directory?.name ?? null}
-        companyName={application.companyName}
-        currentFileName={currentFileName}
-        selectedFileName={selectedFileName}
-        documentFiles={documentFiles}
-        onSelectDirectory={() => void runOperation(selectDirectory)}
-        onSave={() => void runOperation(saveApplication)}
-        onDuplicate={duplicateApplication}
-        onSelectFile={setSelectedFileName}
-        onLoad={() => void runOperation(loadApplication)}
-        onDelete={() => void runOperation(deleteSelectedApplication)}
-        onRefresh={() => void runOperation(refreshDocumentFiles)}
-      />
-
-      <p role="status">{busy ? '処理中です…' : message}</p>
-
-      <EditorTabs activeTab={activeTab} onChange={setActiveTab} disabled={busy} />
-
-      <EditorTabPanel tab="basic" activeTab={activeTab}>
-        <CommonProfilePanel
-          hasDirectory={directory !== null}
-          busy={busy}
-          onSave={() => void runOperation(saveCommonProfile)}
-          onCreate={() => void runOperation(createFromCommonProfile)}
-        />
-
-        <ResumeEditor
-          application={application}
-          disabled={busy}
-          section="basic"
-          onChange={editApplication}
-        />
-
-        <ResumePhotoPanel
-          hasDirectory={directory !== null}
-          hasPhotoPath={hasPhotoPath}
-          photoUrl={photoUrl}
-          photoLoading={photoLoading}
-          photoError={photoError}
-          busy={busy}
-          onSelectPhoto={(file) => void runOperation(() => selectPhoto(file))}
-          onRemovePhoto={removePhoto}
-        />
-      </EditorTabPanel>
-
-      <EditorTabPanel tab="resume" activeTab={activeTab}>
-        <ResumeEditor
-          application={application}
-          disabled={busy}
-          section="resume"
-          onChange={editApplication}
-        />
-      </EditorTabPanel>
-
-      <EditorTabPanel tab="career" activeTab={activeTab}>
-        <CareerEditor
-          application={application}
-          disabled={busy}
-          onChange={editApplication}
-        />
-
-        <CareerLayoutEditor
-          application={application}
-          disabled={busy}
-          onChange={editApplication}
-        />
-      </EditorTabPanel>
-
-      <EditorTabPanel tab="preview" activeTab={activeTab}>
-        <PreviewControls
-          previewType={previewType}
-          companyName={application.companyName}
-          documentCheck={documentCheck}
-          photoIssue={previewPhotoIssue}
+    <DocumentWorkspaceTemplate
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      busy={busy}
+      directoryPickerSupported={supported}
+      statusMessage={busy ? '処理中です…' : message}
+      documentManagement={
+        <DocumentManagementPanel
+          supported={supported}
           busy={busy}
           dirty={dirty}
-          canPrint={!busy && !getPrintBlockingMessage(documentCheck)}
-          onPreviewTypeChange={setPreviewType}
-          onPrint={printCurrentDocument}
+          directoryName={directory?.name ?? null}
+          companyName={application.companyName}
+          currentFileName={currentFileName}
+          selectedFileName={selectedFileName}
+          documentFiles={documentFiles}
+          onSelectDirectory={() => void runOperation(selectDirectory)}
+          onSave={() => void runOperation(saveApplication)}
+          onDuplicate={duplicateApplication}
+          onSelectFile={setSelectedFileName}
+          onLoad={() => void runOperation(loadApplication)}
+          onDelete={() => void runOperation(deleteSelectedApplication)}
+          onRefresh={() => void runOperation(refreshDocumentFiles)}
         />
-      </EditorTabPanel>
+      }
+      tabPanels={{
+        basic: (
+          <>
+            <CommonProfilePanel
+              hasDirectory={directory !== null}
+              busy={busy}
+              onSave={() => void runOperation(saveCommonProfile)}
+              onCreate={() => void runOperation(createFromCommonProfile)}
+            />
 
-      {previewType === 'career' ? (
-        <CareerPreview
-          fullName={application.profile.fullName}
-          documentDate={application.documentDate}
-          content={application.careerHistory}
-          layout={application.layout}
-        />
-      ) : (
-        <ResumePreview
-          profile={application.profile}
-          content={application.resume}
-          documentDate={application.documentDate}
-          photoUrl={photoUrl}
-        />
-      )}
-    </main>
+            <ResumeEditor
+              application={application}
+              disabled={busy}
+              section="basic"
+              onChange={editApplication}
+            />
+
+            <ResumePhotoPanel
+              hasDirectory={directory !== null}
+              hasPhotoPath={hasPhotoPath}
+              photoUrl={photoUrl}
+              photoLoading={photoLoading}
+              photoError={photoError}
+              busy={busy}
+              onSelectPhoto={(file) => void runOperation(() => selectPhoto(file))}
+              onRemovePhoto={removePhoto}
+            />
+          </>
+        ),
+        resume: (
+          <ResumeEditor
+            application={application}
+            disabled={busy}
+            section="resume"
+            onChange={editApplication}
+          />
+        ),
+        career: (
+          <>
+            <CareerEditor
+              application={application}
+              disabled={busy}
+              onChange={editApplication}
+            />
+
+            <CareerLayoutEditor
+              application={application}
+              disabled={busy}
+              onChange={editApplication}
+            />
+          </>
+        ),
+        preview: (
+          <PreviewControls
+            previewType={previewType}
+            companyName={application.companyName}
+            documentCheck={documentCheck}
+            photoIssue={previewPhotoIssue}
+            busy={busy}
+            dirty={dirty}
+            canPrint={!busy && !getPrintBlockingMessage(documentCheck)}
+            onPreviewTypeChange={setPreviewType}
+            onPrint={printCurrentDocument}
+          />
+        ),
+      }}
+      previewDocument={
+        previewType === 'career' ? (
+          <CareerPreview
+            fullName={application.profile.fullName}
+            documentDate={application.documentDate}
+            content={application.careerHistory}
+            layout={application.layout}
+          />
+        ) : (
+          <ResumePreview
+            profile={application.profile}
+            content={application.resume}
+            documentDate={application.documentDate}
+            photoUrl={photoUrl}
+          />
+        )
+      }
+    />
   )
 }

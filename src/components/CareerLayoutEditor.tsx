@@ -4,6 +4,7 @@ import type {
   DocumentLayout,
 } from '../types/documents'
 import { CheckboxField } from './molecules/CheckboxField'
+import './CareerLayoutEditor.css'
 
 type Props = {
   application: ApplicationDocument
@@ -80,41 +81,41 @@ export function CareerLayoutEditor({
         <fieldset key={sectionId} className="entry-row">
           <legend>{sectionLabels[sectionId]}</legend>
 
-          <div className="actions">
-            <button
-              type="button"
-              disabled={index === 0}
-              onClick={() => moveSection(index, -1)}
-            >
-              上へ
-            </button>
+          <div className="career-layout-section-controls">
+            <div className="actions">
+              <button
+                type="button"
+                disabled={index === 0}
+                onClick={() => moveSection(index, -1)}
+              >
+                上へ
+              </button>
 
-            <button
-              type="button"
-              disabled={
-                index === layout.careerSectionOrder.length - 1
+              <button
+                type="button"
+                disabled={index === layout.careerSectionOrder.length - 1}
+                onClick={() => moveSection(index, 1)}
+              >
+                下へ
+              </button>
+            </div>
+
+            <CheckboxField
+              label="この項目を新しいページから始める"
+              checked={layout.pageBreakBeforeSectionIds.includes(sectionId)}
+              disabled={disabled}
+              onChange={(checked) =>
+                updateLayout((current) => ({
+                  ...current,
+                  pageBreakBeforeSectionIds: toggleItem(
+                    current.pageBreakBeforeSectionIds,
+                    sectionId,
+                    checked,
+                  ),
+                }))
               }
-              onClick={() => moveSection(index, 1)}
-            >
-              下へ
-            </button>
+            />
           </div>
-
-          <CheckboxField
-            label="この項目を新しいページから始める"
-            checked={layout.pageBreakBeforeSectionIds.includes(sectionId)}
-            disabled={disabled}
-            onChange={(checked) =>
-              updateLayout((current) => ({
-                ...current,
-                pageBreakBeforeSectionIds: toggleItem(
-                  current.pageBreakBeforeSectionIds,
-                  sectionId,
-                  checked,
-                ),
-              }))
-            }
-          />
         </fieldset>
       ))}
 

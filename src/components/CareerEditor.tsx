@@ -441,8 +441,6 @@ export function CareerEditor({
               />
             </div>
 
-            <h4>この職歴のプロジェクト</h4>
-
             {career.projects.map((project, projectIndex) => (
               <fieldset key={project.id} className="entry-row">
                 <legend>
