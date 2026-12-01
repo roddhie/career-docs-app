@@ -38,13 +38,9 @@
 
 .resume-text-field {
   --document-line-height: var(--resume-line-height);
-  --document-text-width: calc(var(--document-content-width) - 2px - 2 * var(--resume-text-padding-inline));
+  --document-text-width: var(--resume-text-width);
   margin-block-end: 20px;
   padding-inline: 2px;
-}
-
-.resume-motivation-field {
-  --document-input-rows: 6;
 }
 
 .resume-entry-row {

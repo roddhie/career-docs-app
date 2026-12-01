@@ -5,7 +5,13 @@
   PersonalProfile,
 } from '../types/documents'
 import InputBase from '@mui/material/InputBase'
-import { useId } from 'react'
+import { useId, useRef, useState, type CSSProperties } from 'react'
+import {
+  countResumeTextLines,
+  RESUME_HISTORY_INPUT_ROWS,
+  RESUME_QUALIFICATION_ROWS,
+  RESUME_TEXT_LIMITS,
+} from '../utils/resumeLayout'
 import RowActionButton from './RowActionButton'
 import { CheckboxField } from './molecules/CheckboxField'
 import { DocumentMultilineField } from './molecules/DocumentMultilineField'
@@ -19,6 +25,60 @@ type ResumeEditorProps = {
   onChange: (
     update: (current: ApplicationDocument) => ApplicationDocument,
   ) => void
+}
+
+function ResumeTextField({ label, value, field, onChange }: {
+  label: string
+  value: string
+  field: keyof typeof RESUME_TEXT_LIMITS
+  onChange: (value: string) => void
+}) {
+  const { lines } = RESUME_TEXT_LIMITS[field]
+  const composing = useRef(false)
+  const [draft, setDraft] = useState<string | null>(null)
+  const [rejected, setRejected] = useState(false)
+
+  function updateValue(next: string) {
+    if (next === value) return
+
+    const nextLines = countResumeTextLines(next)
+    if (nextLines > lines) {
+      // 旧データが上限を超えていても、内容を減らす編集は受け付ける。
+      const currentLines = countResumeTextLines(value)
+      const reducesOverflow = nextLines < currentLines
+        || (nextLines === currentLines && next.length < value.length)
+      if (!reducesOverflow) {
+        setRejected(true)
+        return
+      }
+    }
+
+    setRejected(false)
+    onChange(next)
+  }
+
+  return (
+    <div
+      className="resume-text-field"
+      style={{ '--document-input-rows': lines } as CSSProperties}
+      onCompositionStart={() => { composing.current = true }}
+      onCompositionEnd={(event) => {
+        composing.current = false
+        setDraft(null)
+        if (event.target instanceof HTMLTextAreaElement) updateValue(event.target.value)
+      }}
+    >
+      <DocumentMultilineField
+        label={`${label}（最大${lines}行）`}
+        value={draft ?? value}
+        onChange={(next) => {
+          if (composing.current) setDraft(next)
+          else updateValue(next)
+        }}
+      />
+      {rejected && <p role="status">改行と折り返しを含めて{lines}行以内にしてください。</p>}
+    </div>
+  )
 }
 
 type EntryEditorProps = {
@@ -275,7 +335,7 @@ export default function ResumeEditor({
   const profile = application.profile
   const blankLineEnabled = application.resume.blankLineBetweenEducationAndEmployment ?? false
   const blankLineCount = blankLineEnabled ? 1 : 0
-  const historyRowLimit = 21
+  const historyRowLimit = RESUME_HISTORY_INPUT_ROWS
   const historyCount = profile.education.length + profile.employment.length + blankLineCount
 
   function updateProfile(patch: Partial<PersonalProfile>) {
@@ -407,25 +467,25 @@ export default function ResumeEditor({
         </button>
       </div>
       {historyCount > historyRowLimit && (
-        <p role="alert">学歴・職歴は空行を含めて合計21行以内に調整してください。</p>
+        <p role="alert">学歴・職歴は空行を含めて合計{historyRowLimit}行以内に調整してください。</p>
       )}
 
       <EntryEditor
         title="免許・資格"
         entries={profile.qualifications}
-        maxRows={8}
+        maxRows={RESUME_QUALIFICATION_ROWS}
         showRowCount
         onChange={(entries) => updateProfile({ qualifications: entries })}
       />
 
-      {profile.qualifications.length > 8 && (
-        <p role="alert">免許・資格の行数を8行以内に調整してください。</p>
+      {profile.qualifications.length > RESUME_QUALIFICATION_ROWS && (
+        <p role="alert">免許・資格の行数を{RESUME_QUALIFICATION_ROWS}行以内に調整してください。</p>
       )}
 
       <h3>志望動機・本人希望</h3>
 
-      <DocumentMultilineField
-        className="resume-text-field resume-motivation-field"
+      <ResumeTextField
+        field="motivation"
         label="志望の動機、特技、アピールポイントなど"
         value={application.resume.motivation}
         onChange={(motivation) =>
@@ -436,8 +496,8 @@ export default function ResumeEditor({
         }
       />
 
-      <DocumentMultilineField
-        className="resume-text-field"
+      <ResumeTextField
+        field="personalRequests"
         label="本人希望記入欄"
         value={application.resume.personalRequests}
         onChange={(personalRequests) =>

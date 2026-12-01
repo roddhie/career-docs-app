@@ -13,6 +13,7 @@ import { CareerEditor } from './components/CareerEditor'
 import { createApplicationFromProfile } from './data/createApplicationFromProfile'
 import { isProfileFile } from './utils/validateProfileFile'
 import { checkDocument, type DocumentCheckResult } from './utils/checkDocument'
+import { checkResumeLayout } from './utils/resumeLayout'
 import { savePhoto, loadPhoto } from './utils/photoStorage'
 import { useResumePhoto } from './hooks/useResumePhoto'
 import {
@@ -596,15 +597,34 @@ function removePhoto() {
     )
   }
 
+  const resumePreviewRef = useRef<HTMLElement>(null)
+  const [resumeLayoutErrors, setResumeLayoutErrors] = useState<string[]>([])
+
+  useEffect(() => {
+    if (activeTab !== 'preview' || previewType !== 'resume') return
+
+    let cancelled = false
+    void document.fonts.ready.then(() => {
+      if (!cancelled) {
+        setResumeLayoutErrors(checkResumeLayout(application.resume, resumePreviewRef.current))
+      }
+    })
+    return () => { cancelled = true }
+  }, [activeTab, previewType, application, photoUrl])
+
   const documentCheck = checkDocument(application, previewType)
+  if (previewType === 'resume') documentCheck.errors.push(...resumeLayoutErrors)
 
   function getPrintBlockingMessage(result?: DocumentCheckResult) {
     if (previewPhotoIssue !== null) {
       return '写真の読み込みが完了していません。基本情報タブで写真を確認してください。'
     }
 
-    const { errors } = result ?? checkDocument(application, previewType)
-    return errors.length > 0
+    const check = result ?? checkDocument(application, previewType)
+    const layoutErrors = !result && previewType === 'resume'
+      ? checkResumeLayout(application.resume, resumePreviewRef.current)
+      : []
+    return check.errors.length > 0 || layoutErrors.length > 0
       ? '印刷前に、プレビューに表示されたエラーを修正してください。'
       : null
   }
@@ -723,6 +743,7 @@ function removePhoto() {
           />
         ) : (
           <ResumePreview
+            ref={resumePreviewRef}
             profile={application.profile}
             content={application.resume}
             documentDate={application.documentDate}

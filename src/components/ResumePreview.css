@@ -1,4 +1,5 @@
 .resume-document {
+  --resume-section-gap: 5mm;
   margin-top: 32px;
   color: #111;
   font-family: var(--document-font-family);
@@ -115,14 +116,12 @@
 .resume-contact {
   border: 1px solid #333;
   border-top: none;
-  margin-bottom: 5mm;
 }
 
 .resume-table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
-  margin-bottom: 5mm;
 }
 
 .resume-year {
@@ -152,20 +151,15 @@
 .resume-text-box {
   border: 1px solid #333;
   padding: 3mm var(--resume-text-padding-inline);
-  margin-top: 5mm;
-  text-rendering: geometricPrecision;
+  flex: 1 0 auto;
 }
 
 .resume-motivation {
-  min-height: 50mm;
+  min-height: 68mm;
 }
 
 .resume-requests {
-  min-height: 45mm;
-}
-
-.resume-note {
-  font-size: 8pt;
+  min-height: 63mm;
 }
 
 @media print {
@@ -218,24 +212,12 @@
   flex-shrink: 0;
 }
 
-/* 1ページ目の学歴・職歴表を本文の下端へ配置 */
+/* 表を連絡先の直後に置き、行の高さで本文の下端まで埋める。 */
 .resume-page-body-first > .resume-table {
-  margin-top: auto;
-  margin-bottom: 0;
-}
-
-/* 残りの高さを志望動機欄に割り当てる */
-.resume-page-body-second > .resume-motivation {
   flex-grow: 1;
-  flex-shrink: 0;
-  min-height: 50mm;
+  margin-top: var(--resume-section-gap);
 }
 
-/* 本人希望欄は高さを保ち、志望動機欄との間隔を固定する */
-.resume-page-body-second > .resume-requests {
-  flex-grow: 0;
-  flex-shrink: 0;
-  min-height: 45mm;
-  margin-top: 5mm;
-  margin-bottom: 0;
+.resume-page-body-second {
+  gap: var(--resume-section-gap);
 }
