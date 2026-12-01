@@ -38,3 +38,26 @@
 - **共通化の単位。** 標準操作はMUIの部品を直接使う。複数画面で同じ値変換やラベル付けを行う場合にアプリの部品としてまとめる。Atomic Designの分類はその部品が利用者に提供する操作で判断する。
 - **印刷との境界。** 画面配置をTemplateへ移す際は、帳票をmain直下に配置する。現行の印刷CSSはこの親子関係で編集UIと帳票の表示を切り替えている。
 - **更新のタイミング。** 各段階のIssueを作り、ローカルブランチで実装する。PRには設計判断、Lint・ビルドの結果、Chromeで実際に確認した操作を記載する。マージ時に表の状態と該当PRへのリンクを更新すれば、計画から実装・検証までたどれる。
+
+## 第6段階後の実装計画
+
+以下は未着手の項目。共通化するUIごとに実装PRを作り、そのUI内のMUI置換も同じPRでレビューする。行操作を共用する際は、先に上下移動の部品（[#42](https://github.com/roddhie/career-docs-app/issues/42)）を用意する。
+
+| 実装Issue | 共有する範囲・置換箇所 | 同じPRに含めるMUI置換 |
+|---|---|---|
+| [#40](https://github.com/roddhie/career-docs-app/issues/40) 履歴書の履歴・資格と技術・スキルの編集表を共通化する | EntryEditorとSkillsTableから、表の見出し・行・操作欄の配置を共有する。年・月・内容とスキルの各列は呼び出し元で定義する。 | [#41](https://github.com/roddhie/career-docs-app/issues/41) 履歴の空行切り替えをMUI ToggleButtonに移行する |
+| [#42](https://github.com/roddhie/career-docs-app/issues/42) 行の上下移動ボタンを共通化する | 履歴・資格とスキルの上下移動を、既存のRowActionButtonを組み合わせたMoleculeにまとめる。行の更新は親に委ねる。 | 既存のRowActionButtonを再利用 |
+| [#43](https://github.com/roddhie/career-docs-app/issues/43) 職歴・プロジェクト・レイアウトの行操作を共通化する | CareerEditorのRowActionsとCareerLayoutEditorで、共有可能な移動操作と追加・削除の配置を整理する。移動はBの部品を再利用する。 | [#44](https://github.com/roddhie/career-docs-app/issues/44) 職歴・プロジェクトの操作ボタンをMUIに移行する、[#45](https://github.com/roddhie/career-docs-app/issues/45) レイアウト編集の上下移動をMUIの共通操作に移行する |
+| [#46](https://github.com/roddhie/career-docs-app/issues/46) 入力・プレビューのエラーと警告の表示を共通化する | 履歴書の行数通知とPreviewControlsのチェック結果・写真通知で、重要度とメッセージを受け取る共通表示部品を使う。判定は各呼び出し元に残す。 | [#47](https://github.com/roddhie/career-docs-app/issues/47) 共通のエラー・警告表示にMUI Alertを採用する |
+| [#48](https://github.com/roddhie/career-docs-app/issues/48) 読み込む書類の選択欄をMUI Selectに移行する | DocumentManagementPanelの保存済み書類一覧を、ラベルを関連付けたMUIの選択欄に移す。 | 単独で実施 |
+
+### 実装後のレビュー
+
+- [#40](https://github.com/roddhie/career-docs-app/issues/40)　履歴書の内容は単行、スキルの内容は帳票幅で折り返す複数行とする。行の追加・削除・移動、学歴・職歴合計21行・資格8行の上限、スキル列幅のプレビュー反映を確認する。
+- [#42](https://github.com/roddhie/career-docs-app/issues/42)　先頭・末尾・1行のみの境界で無効状態が正しく、各ボタンの読み上げ名から対象と方向が分かる。
+- [#43](https://github.com/roddhie/career-docs-app/issues/43)　入れ子のプロジェクト操作が対象の職歴内に留まり、セクション順と改ページ指定が保存・再読込およびプレビューに反映される。
+- [#46](https://github.com/roddhie/career-docs-app/issues/46)　エラー・警告を文言で区別でき、メッセージが複数ある場合も全件読める。印刷可否が従来と一致する。
+- [#48](https://github.com/roddhie/career-docs-app/issues/48)　0件・複数件を確認する。一覧でAを選び、編集中のBを保存するとBだけが更新され、読み込み・削除は選択中のAを対象とする。
+- 共通のサンプルで狭い画面と広い画面を確認する。編集画面の共通幅と横スクロール、帳票幅での折り返し、履歴書のA4・2ページ、職務経歴書の改ページを確認する。
+
+画面構成とプレビューのサブメニュー案は[機能一覧](feature.md)にまとめる。
