@@ -4,8 +4,11 @@
   DatedEntry,
   PersonalProfile,
 } from '../types/documents'
+import InputBase from '@mui/material/InputBase'
+import { useId } from 'react'
 import RowActionButton from './RowActionButton'
 import { CheckboxField } from './molecules/CheckboxField'
+import { DocumentMultilineField } from './molecules/DocumentMultilineField'
 import { LabeledTextField, type LabeledTextFieldType } from './molecules/LabeledTextField'
 import './ResumeEditor.css'
 
@@ -86,6 +89,10 @@ function AddressEditor({
   )
 }
 
+function singleLineDescription(value: string) {
+  return value.replace(/[\r\n]+/g, ' ')
+}
+
 function EntryEditor({
   title,
   entries,
@@ -93,6 +100,7 @@ function EntryEditor({
   showRowCount = false,
   onChange,
 }: EntryEditorProps) {
+  const id = useId()
   const canAddEntry = entries.length < maxRows
 
   function insertEntry(index: number, source?: DatedEntry) {
@@ -204,14 +212,31 @@ function EntryEditor({
                   />
                 </label>
 
-                <label>
-                  内容
-                  <textarea
-                    rows={1}
-                    value={entry.description}
+                <div className="resume-entry-description">
+                  <label htmlFor={`${id}-description-${index}`}>内容</label>
+                  <InputBase
+                    id={`${id}-description-${index}`}
+                    fullWidth
+                    value={singleLineDescription(entry.description)}
                     onChange={(event) => updateEntry(index, 'description', event.target.value)}
+                    slotProps={{
+                      input: {
+                        onPaste: (event) => {
+                          const pasted = event.clipboardData.getData('text/plain')
+                          const singleLine = singleLineDescription(pasted)
+                          if (pasted === singleLine) return
+
+                          event.preventDefault()
+                          const input = event.currentTarget
+                          const start = input.selectionStart ?? input.value.length
+                          const end = input.selectionEnd ?? start
+                          input.setRangeText(singleLine, start, end, 'end')
+                          updateEntry(index, 'description', input.value)
+                        },
+                      },
+                    }}
                   />
-                </label>
+                </div>
               </div>
 
               <div className="resume-entry-actions">
@@ -399,35 +424,29 @@ export default function ResumeEditor({
 
       <h3>志望動機・本人希望</h3>
 
-      <label className="resume-text-field">
-        志望の動機、特技、アピールポイントなど
-        <textarea
-          rows={6}
-          value={application.resume.motivation}
-          onChange={(event) => {
-            const value = event.target.value
-            onChange((current) => ({
-              ...current,
-              resume: { ...current.resume, motivation: value },
-            }))
-          }}
-        />
-      </label>
+      <DocumentMultilineField
+        className="resume-text-field resume-motivation-field"
+        label="志望の動機、特技、アピールポイントなど"
+        value={application.resume.motivation}
+        onChange={(motivation) =>
+          onChange((current) => ({
+            ...current,
+            resume: { ...current.resume, motivation },
+          }))
+        }
+      />
 
-      <label className="resume-text-field">
-        本人希望記入欄
-        <textarea
-          rows={4}
-          value={application.resume.personalRequests}
-          onChange={(event) => {
-            const value = event.target.value
-            onChange((current) => ({
-              ...current,
-              resume: { ...current.resume, personalRequests: value },
-            }))
-          }}
-        />
-      </label>
+      <DocumentMultilineField
+        className="resume-text-field"
+        label="本人希望記入欄"
+        value={application.resume.personalRequests}
+        onChange={(personalRequests) =>
+          onChange((current) => ({
+            ...current,
+            resume: { ...current.resume, personalRequests },
+          }))
+        }
+      />
 
         </>
       )}

@@ -7,7 +7,15 @@
   overflow-wrap: anywhere;
 }
 
+@media screen {
+  .resume-document {
+    inline-size: fit-content;
+  }
+}
+
 .resume-page {
+  box-sizing: content-box;
+  width: var(--document-content-width);
   padding: 24px;
   margin-bottom: 24px;
   background: white;
@@ -145,6 +153,7 @@
   border: 1px solid #333;
   padding: 3mm var(--resume-text-padding-inline);
   margin-top: 5mm;
+  text-rendering: geometricPrecision;
 }
 
 .resume-motivation {
@@ -229,12 +238,4 @@
   min-height: 45mm;
   margin-top: 5mm;
   margin-bottom: 0;
-}
-
-/* 画面上も印刷時と同じ本文幅にする */
-@media screen {
-  .resume-page {
-    box-sizing: content-box;
-    width: var(--document-content-width);
-  }
 }

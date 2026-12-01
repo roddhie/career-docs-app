@@ -22,6 +22,7 @@
   --career-detail-value-text-width: calc(
     var(--career-detail-inner-width) / 2 - var(--career-detail-label-width) - 1px - 2 * var(--career-detail-padding-inline)
   );
+  --career-detail-wide-text-width: calc(var(--career-detail-value-text-width) + var(--career-detail-inner-width) / 2);
   --resume-line-height: 1.5;
   --resume-text-padding-inline: 3mm;
   --resume-photo-column-width: 35mm;
@@ -29,6 +30,15 @@
   --resume-history-year-width: 18mm;
   --resume-history-month-width: 12mm;
   --resume-history-padding-inline: 2mm;
+  --editor-panel-padding: 20px;
+  --editor-panel-border: 1px;
+  --skill-action-width: 33px;
+  --skill-cell-padding: 6px;
+  --workspace-gutter: 16px;
+  /* A4本文幅にスキル表の操作列2本と編集パネルの左右の余白・罫線を加える。 */
+  --workspace-content-width: calc(
+    var(--document-content-width) + 2 * (var(--skill-action-width) + var(--editor-panel-padding) + var(--editor-panel-border))
+  );
 }
 
 body {
@@ -49,8 +59,8 @@ h1 {
 
 fieldset {
   margin: 24px 0;
-  padding: 20px;
-  border: 1px solid #cbd5e1;
+  padding: var(--editor-panel-padding);
+  border: var(--editor-panel-border) solid #cbd5e1;
   border-radius: 8px;
   background: white;
 }
@@ -65,7 +75,7 @@ label:where(:not(.MuiInputLabel-root, .MuiFormControlLabel-root)) {
 }
 
 input:where(:not(.MuiInputBase-input, .MuiSwitchBase-input)),
-textarea {
+textarea:where(:not(.MuiInputBase-input)) {
   display: block;
   width: 100%;
   margin-bottom: 20px;
@@ -75,7 +85,7 @@ textarea {
   font: inherit;
 }
 
-textarea {
+textarea:where(:not(.MuiInputBase-input)) {
   resize: vertical;
 }
 
@@ -85,34 +95,6 @@ textarea {
 
 .document-editor input:not([type="checkbox"]):where(:not(.MuiInputBase-input)) {
   max-inline-size: var(--document-content-width);
-}
-
-.document-text-label {
-  display: block;
-  min-inline-size: 0;
-  overflow-x: auto;
-  padding-inline: 2px;
-}
-
-.document-text-input {
-  inline-size: var(--document-text-width, var(--document-content-width));
-  min-block-size: calc(var(--document-input-rows, 1) * 1lh + 16px);
-  field-sizing: content;
-  padding: 8px 0;
-  border: 0;
-  background: #f8fafc;
-  box-shadow: 0 0 0 1px #94a3b8;
-  color: #111;
-  font-family: var(--document-font-family);
-  font-size: var(--document-font-size);
-  line-height: var(--document-line-height);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  resize: none;
-}
-
-.document-text-input:focus-visible {
-  outline: 2px solid #1d4ed8;
 }
 
 button:where(:not(.MuiButton-root, .MuiTab-root, .MuiIconButton-root)) {
@@ -183,8 +165,17 @@ button:disabled:where(:not(.MuiButton-root, .MuiTab-root, .MuiIconButton-root)) 
 }
 
 @media screen {
-  main {
-    width: min(100% - 32px, 840px);
+  #root {
+    min-inline-size: calc(var(--workspace-content-width) + 2 * var(--workspace-gutter));
+    padding-inline: var(--workspace-gutter);
+  }
+
+  main[data-active-tab] {
+    inline-size: var(--workspace-content-width);
+  }
+
+  main[data-active-tab] fieldset {
+    min-inline-size: 0;
   }
 
   /* 長い入力画面でも、タブを切り替えやすくする */

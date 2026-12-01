@@ -3,11 +3,22 @@
   --document-input-rows: 4;
 }
 
+.career-record,
+.career-project-editor {
+  padding-inline: 0;
+  border-inline: 0;
+  border-radius: 0;
+}
+
+.career-project-editor {
+  background: #f4f7fb;
+}
+
 /* 入力欄を罫線付きの2列に配置する */
 .career-form-grid {
   --career-field-padding: 12px;
   /* PDFで値が3列にまたがる欄の文字幅。 */
-  --document-text-width: calc(var(--career-detail-value-text-width) + var(--career-detail-inner-width) / 2);
+  --document-text-width: var(--career-detail-wide-text-width);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1px;
@@ -17,7 +28,7 @@
 }
 
 /* 各項目を表のセルのように表示する */
-:is(.career-form-grid, .career-field-row) > label,
+:is(.career-form-grid, .career-field-row) > :is(label, .document-multiline-field),
 .career-field-cell {
   min-width: 0;
   margin: 0;
@@ -35,7 +46,6 @@
   display: grid;
   grid-column: 1 / -1;
   gap: 1px;
-  overflow-x: auto;
 }
 
 .career-company-fields,
@@ -52,14 +62,10 @@
 }
 
 .career-project-details {
-  display: flex;
-  flex-wrap: wrap;
+  --document-text-width: var(--career-detail-value-text-width);
+  --document-input-rows: 2;
+  grid-template-columns: repeat(2, calc(var(--document-text-width) + 2 * var(--career-field-padding)));
   background: white;
-}
-
-.career-project-details > label {
-  max-inline-size: 100%;
-  overflow-x: auto;
 }
 
 .career-employment-type-cell .MuiInputBase-root {
@@ -84,43 +90,11 @@
   background: white;
 }
 
-.career-project-details {
-  --document-text-width: var(--career-detail-value-text-width);
-  --document-input-rows: 2;
-}
-
-.career-form-grid .document-text-input {
+.career-form-grid .document-multiline-field {
   --document-line-height: var(--career-detail-line-height);
-  margin: 6px 0 0;
 }
 
-/* 狭い画面ではフォームを1列にする。 */
-@media screen and (max-width: 640px) {
-  .career-form-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .career-period-fields,
-  .career-project-period {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .career-field-row > .career-period-check {
-    grid-column: 1 / -1;
-  }
-
-  :is(.career-period-fields, .career-project-period) > .career-field-cell {
-    padding-inline: 8px;
-  }
-
-  :is(.career-period-fields, .career-project-period) .MuiInputBase-root {
-    font-size: 0.875rem;
-  }
-}
-
-@media screen and (max-width: 380px) {
-  .career-period-fields,
-  .career-project-period {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.career-editor > .document-multiline-field {
+  padding-inline: 2px;
+  margin-block-end: 20px;
 }

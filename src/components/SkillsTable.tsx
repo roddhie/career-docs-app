@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useRef } from 'react'
 import type { PointerEvent } from 'react'
 import type { SkillColumnWidths, SkillEntry } from '../types/documents'
 import { defaultSkillColumnWidths, minSkillColumnWidth } from '../utils/skillColumnWidths'
 import RowActionButton from './RowActionButton'
+import { DocumentMultilineField } from './molecules/DocumentMultilineField'
 import './SkillsTable.css'
 
 const fields = [
@@ -17,6 +18,7 @@ type Editing = {
   onChange: (id: string, patch: Partial<SkillEntry>) => void
   onMove: (id: string, direction: -1 | 1) => void
   onRemove: (id: string) => void
+  onAdd: (afterId?: string) => void
 }
 
 type ColumnDrag = {
@@ -25,24 +27,6 @@ type ColumnDrag = {
   fieldsWidth: number
   startWidths: SkillColumnWidths
   width: number
-}
-
-function SkillInput({ value, label, columnWidth, onChange }: {
-  value: string
-  label: string
-  columnWidth: number
-  onChange: (value: string) => void
-}) {
-  const ref = useRef<HTMLTextAreaElement>(null)
-  useLayoutEffect(() => {
-    const element = ref.current
-    if (!element) return
-    element.style.height = 'auto'
-    element.style.height = `${element.scrollHeight}px`
-  }, [value, columnWidth])
-
-  return <textarea ref={ref} aria-label={label} rows={1} value={value}
-    wrap="soft" onChange={(event) => onChange(event.target.value)} />
 }
 
 export default function SkillsTable({ skills, columnWidths = defaultSkillColumnWidths, editing }: {
@@ -97,7 +81,7 @@ export default function SkillsTable({ skills, columnWidths = defaultSkillColumnW
         {editing && <col className="skill-action-column" />}
         {fields.map(({ key }, index) => (
           <col key={key} style={{
-            width: editing ? `calc(var(--skill-fields-width) * ${columnWidths[index] / 100})` : `${columnWidths[index]}%`,
+            width: `calc(var(--skill-fields-width) * ${columnWidths[index] / 100})`,
           }} />
         ))}
         {editing && <col className="skill-action-column" />}
@@ -134,7 +118,13 @@ export default function SkillsTable({ skills, columnWidths = defaultSkillColumnW
               )}
             </th>
           ))}
-          {editing && <th className="skill-action-cell skill-delete-cell" scope="col" aria-label="削除" />}
+          {editing && (
+            <th className="skill-action-cell" scope="col" aria-label="行の追加・削除">
+              {skills.length === 0 && (
+                <RowActionButton action="add" rowLabel="技術・スキル" onClick={() => editing.onAdd()} />
+              )}
+            </th>
+          )}
         </tr>
       </thead>
       {skills.map((skill, index) => (
@@ -142,7 +132,7 @@ export default function SkillsTable({ skills, columnWidths = defaultSkillColumnW
           <tr>
             {editing && (
               <td className="skill-action-cell">
-                <div className="skill-move-buttons">
+                <div className="skill-row-actions">
                   <RowActionButton
                     action="up"
                     rowLabel={`技術・スキル${index + 1}`}
@@ -158,25 +148,32 @@ export default function SkillsTable({ skills, columnWidths = defaultSkillColumnW
                 </div>
               </td>
             )}
-            {fields.map(({ key, label }, column) => (
+            {fields.map(({ key, label }) => (
               <td key={key} className={editing ? 'skill-input-cell' : undefined}>
                 {editing ? (
-                  <SkillInput
+                  <DocumentMultilineField
                     value={skill[key]}
-                    columnWidth={columnWidths[column]}
                     label={`技術・スキル${index + 1}：${label}`}
+                    hideLabel
                     onChange={(value) => editing.onChange(skill.id, { [key]: value })}
                   />
                 ) : skill[key]}
               </td>
             ))}
             {editing && (
-              <td className="skill-action-cell skill-delete-cell">
-                <RowActionButton
-                  action="delete"
-                  rowLabel={`技術・スキル${index + 1}`}
-                  onClick={() => editing.onRemove(skill.id)}
-                />
+              <td className="skill-action-cell">
+                <div className="skill-row-actions">
+                  <RowActionButton
+                    action="delete"
+                    rowLabel={`技術・スキル${index + 1}`}
+                    onClick={() => editing.onRemove(skill.id)}
+                  />
+                  <RowActionButton
+                    action="add"
+                    rowLabel={`技術・スキル${index + 1}の下`}
+                    onClick={() => editing.onAdd(skill.id)}
+                  />
+                </div>
               </td>
             )}
           </tr>
