@@ -218,8 +218,6 @@ export default function CareerPreview({
           </section>
         )
       })}
-
-      <p className="career-end">以上</p>
     </article>
   )
 }

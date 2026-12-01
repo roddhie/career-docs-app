@@ -83,10 +83,6 @@
   white-space: pre-wrap;
 }
 
-.career-end {
-  text-align: right;
-}
-
 @page {
   size: A4 portrait;
   margin: 15mm;

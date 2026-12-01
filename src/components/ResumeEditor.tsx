@@ -366,7 +366,7 @@ export default function ResumeEditor({
 
       {section === 'resume' && (
         <>
-      <p>「学歴」「職歴」「以上」は印刷時に自動で追加されます。</p>
+      <p>「学歴」「職歴」は印刷時に自動で追加されます。</p>
 
       <EntryEditor
         title="学歴"
