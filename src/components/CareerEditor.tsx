@@ -14,10 +14,15 @@ import './CareerEditor.css'
 type Props = {
   application: ApplicationDocument
   disabled: boolean
+  onImport: (request: CareerImportRequest) => void
   onChange: (
     update: (current: ApplicationDocument) => ApplicationDocument,
   ) => void
 }
+
+export type CareerImportRequest =
+  | { kind: 'career'; onImport: (careers: CareerEntry[]) => void }
+  | { kind: 'project'; targetLabel: string; onImport: (projects: ProjectEntry[]) => void }
 
 type RowActionsProps = {
   index: number
@@ -26,6 +31,11 @@ type RowActionsProps = {
   onRemove: () => void
   addLabel: string
   onAdd: () => void
+  onImport?: () => void
+}
+
+function AddFromProfileButton({ onClick }: { onClick: () => void }) {
+  return <button type="button" onClick={onClick}>共通プロフィールから追加</button>
 }
 
 function RowActions({
@@ -35,6 +45,7 @@ function RowActions({
   onRemove,
   addLabel,
   onAdd,
+  onImport,
 }: RowActionsProps) {
   return (
     <div className="actions">
@@ -58,6 +69,7 @@ function RowActions({
       <button type="button" onClick={onAdd}>
         {addLabel}
       </button>
+      {onImport && <AddFromProfileButton onClick={onImport} />}
     </div>
   )
 }
@@ -85,13 +97,17 @@ function moveItem<T>(
   return reordered
 }
 
-function insertAfter<T extends { id: string }>(items: T[], item: T, afterId?: string): T[] {
-  if (afterId === undefined) return [...items, item]
+function insertAfter<T extends { id: string }>(items: T[], additions: T[], afterId?: string): T[] {
+  if (afterId === undefined) return [...items, ...additions]
 
   const index = items.findIndex(({ id }) => id === afterId)
   if (index === -1) return items
 
-  return [...items.slice(0, index + 1), item, ...items.slice(index + 1)]
+  return [...items.slice(0, index + 1), ...additions, ...items.slice(index + 1)]
+}
+
+function copyProject(project: ProjectEntry): ProjectEntry {
+  return { ...project, id: crypto.randomUUID() }
 }
 
 function createSkill(): SkillEntry {
@@ -144,13 +160,14 @@ const projectFields = [
 type CareerEntriesEditorProps = {
   careers: CareerEntry[]
   disabled: boolean
+  onImport?: (request: CareerImportRequest) => void
   onChange: (
     update: (current: CareerEntry[]) => CareerEntry[],
     removed?: { careerId: string } | { projectId: string },
   ) => void
 }
 
-export function CareerEntriesEditor({ careers, disabled, onChange }: CareerEntriesEditorProps) {
+export function CareerEntriesEditor({ careers, disabled, onChange, onImport }: CareerEntriesEditorProps) {
   function updateCareer(
     careerId: string,
     update: (current: CareerEntry) => CareerEntry,
@@ -187,15 +204,43 @@ export function CareerEntriesEditor({ careers, disabled, onChange }: CareerEntri
 
   function addCareer(afterId?: string) {
     const career = createCareer()
-    onChange((current) => insertAfter(current, career, afterId))
+    onChange((current) => insertAfter(current, [career], afterId))
   }
 
   function addProject(careerId: string, afterId?: string) {
     const project = createProject()
     updateCareer(careerId, (current) => ({
       ...current,
-      projects: insertAfter(current.projects, project, afterId),
+      projects: insertAfter(current.projects, [project], afterId),
     }))
+  }
+
+  function importCareers(afterId?: string) {
+    onImport?.({
+      kind: 'career',
+      onImport: (entries) => {
+        const copies = entries.map((career) => ({
+          ...career,
+          id: crypto.randomUUID(),
+          projects: career.projects.map(copyProject),
+        }))
+        onChange((current) => insertAfter(current, copies, afterId))
+      },
+    })
+  }
+
+  function importProjects(career: CareerEntry, index: number, afterId?: string) {
+    onImport?.({
+      kind: 'project',
+      targetLabel: career.companyName.trim() || `職歴 ${index + 1}`,
+      onImport: (projects) => {
+        const copies = projects.map(copyProject)
+        updateCareer(career.id, (current) => ({
+          ...current,
+          projects: insertAfter(current.projects, copies, afterId),
+        }))
+      },
+    })
   }
 
   function removeCareer(careerId: string) {
@@ -407,14 +452,18 @@ export function CareerEntriesEditor({ careers, disabled, onChange }: CareerEntri
                 }
                 addLabel="この職歴にプロジェクトを追加"
                 onAdd={() => addProject(career.id, project.id)}
+                onImport={onImport && (() => importProjects(career, careerIndex, project.id))}
               />
             </fieldset>
           ))}
 
           {career.projects.length === 0 && (
-            <button type="button" onClick={() => addProject(career.id)}>
-              この職歴にプロジェクトを追加
-            </button>
+            <div className="actions">
+              <button type="button" onClick={() => addProject(career.id)}>
+                この職歴にプロジェクトを追加
+              </button>
+              {onImport && <AddFromProfileButton onClick={() => importProjects(career, careerIndex)} />}
+            </div>
           )}
 
           <hr />
@@ -428,14 +477,16 @@ export function CareerEntriesEditor({ careers, disabled, onChange }: CareerEntri
             onRemove={() => removeCareer(career.id)}
             addLabel="職歴を追加"
             onAdd={() => addCareer(career.id)}
+            onImport={onImport && (() => importCareers(career.id))}
           />
         </fieldset>
       ))}
 
       {careers.length === 0 && (
-        <button type="button" onClick={() => addCareer()}>
-          職歴を追加
-        </button>
+        <div className="actions">
+          <button type="button" onClick={() => addCareer()}>職歴を追加</button>
+          {onImport && <AddFromProfileButton onClick={() => importCareers()} />}
+        </div>
       )}
     </section>
   )
@@ -445,6 +496,7 @@ export function CareerEditor({
   application,
   disabled,
   onChange,
+  onImport,
 }: Props) {
   const content = application.careerHistory
 
@@ -488,7 +540,7 @@ export function CareerEditor({
     const skill = createSkill()
     updateContent((current) => ({
       ...current,
-      skills: insertAfter(current.skills, skill, afterId),
+      skills: insertAfter(current.skills, [skill], afterId),
     }))
   }
 
@@ -571,7 +623,7 @@ export function CareerEditor({
 
       </section>
 
-      <CareerEntriesEditor careers={content.careers} disabled={disabled} onChange={updateCareers} />
+      <CareerEntriesEditor careers={content.careers} disabled={disabled} onChange={updateCareers} onImport={onImport} />
 
       <DocumentMultilineField
         label="自己PR"

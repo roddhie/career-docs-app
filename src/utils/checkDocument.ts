@@ -54,12 +54,14 @@ function isValidDate(value: string): boolean {
 }
 
 export function checkDocument(
-  application: ApplicationDocument,
+  application: Pick<ApplicationDocument, 'profile' | 'resume' | 'careerHistory' | 'documentDate'> & {
+    companyName?: string
+  },
   documentType: 'resume' | 'career',
 ): DocumentCheckResult {
   const errors: string[] = []
   const warnings: string[] = []
-  const { profile, resume, careerHistory } = application
+  const { profile, resume, careerHistory, companyName } = application
 
   function warnIfEmpty(value: string, label: string) {
     if (!value.trim()) {
@@ -131,7 +133,7 @@ export function checkDocument(
     }
   }
 
-  warnIfEmpty(application.companyName, '応募先企業名')
+  if (companyName !== undefined) warnIfEmpty(companyName, '応募先企業名')
   warnIfEmpty(profile.fullName, '氏名')
   checkDate(application.documentDate, '書類の日付')
 
@@ -172,11 +174,15 @@ export function checkDocument(
     checkEntries(profile.employment, '職歴')
     checkEntries(profile.qualifications, '免許・資格')
 
-    warnIfEmpty(resume.motivation, '志望動機・アピールポイント')
-    warnIfEmpty(resume.personalRequests, '本人希望欄')
+    if (companyName !== undefined) {
+      warnIfEmpty(resume.motivation, '志望動機・アピールポイント')
+      warnIfEmpty(resume.personalRequests, '本人希望欄')
+    }
   } else {
-    warnIfEmpty(careerHistory.summary, '職務要約')
-    warnIfEmpty(careerHistory.selfPromotion, '自己PR')
+    if (companyName !== undefined) {
+      warnIfEmpty(careerHistory.summary, '職務要約')
+      warnIfEmpty(careerHistory.selfPromotion, '自己PR')
+    }
 
     if (careerHistory.careers.length === 0) {
       warnings.push('職務経歴が登録されていません。')

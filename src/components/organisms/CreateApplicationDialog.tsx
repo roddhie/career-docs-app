@@ -4,9 +4,9 @@ import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
 import DialogContent from '@mui/material/DialogContent'
 import DialogTitle from '@mui/material/DialogTitle'
-import type { CareerEntry } from '../../types/documents'
-import { CheckboxField } from '../molecules/CheckboxField'
+import type { CareerEntry, ProjectEntry } from '../../types/documents'
 import { LabeledTextField } from '../molecules/LabeledTextField'
+import { ProfileProjectSelection } from './ProfileProjectSelection'
 
 type Props = {
   careers: CareerEntry[]
@@ -16,7 +16,7 @@ type Props = {
 
 export function CreateApplicationDialog({ careers, onClose, onCreate }: Props) {
   const [companyName, setCompanyName] = useState('')
-  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set())
+  const [selected, setSelected] = useState<ProjectEntry[]>([])
 
   return (
     <Dialog open fullWidth onClose={onClose} aria-labelledby="create-application-title">
@@ -24,10 +24,8 @@ export function CreateApplicationDialog({ careers, onClose, onCreate }: Props) {
         event.preventDefault()
         if (!companyName.trim()) return
 
-        const includedCareers = careers.flatMap((career, careerIndex) => {
-          const projects = career.projects.filter((_, projectIndex) =>
-            selected.has(`${careerIndex}:${projectIndex}`),
-          )
+        const includedCareers = careers.flatMap((career) => {
+          const projects = career.projects.filter((project) => selected.includes(project))
           return projects.length ? [{ ...career, projects }] : []
         })
         onCreate(companyName.trim(), includedCareers)
@@ -39,32 +37,12 @@ export function CreateApplicationDialog({ careers, onClose, onCreate }: Props) {
           {careers.some((career) => career.projects.length > 0) ? (
             <>
               <p>選んだプロジェクトを所属会社の職歴ごと取り込みます。選択せずに作成することもできます。</p>
-              {careers.map((career, careerIndex) => career.projects.length > 0 && (
-                <fieldset key={careerIndex}>
-                  <legend>{career.companyName.trim() || `会社名未入力（職歴 ${careerIndex + 1}）`}</legend>
-                  {career.projects.map((project, projectIndex) => {
-                    const key = `${careerIndex}:${projectIndex}`
-                    return (
-                      <CheckboxField
-                        key={key}
-                        label={project.name.trim() || `名称未入力（プロジェクト ${projectIndex + 1}）`}
-                        checked={selected.has(key)}
-                        onChange={(checked) => setSelected((current) => {
-                          const next = new Set(current)
-                          if (checked) next.add(key)
-                          else next.delete(key)
-                          return next
-                        })}
-                      />
-                    )
-                  })}
-                </fieldset>
-              ))}
+              <ProfileProjectSelection careers={careers} selected={selected} onChange={setSelected} />
             </>
           ) : <p>共通プロフィールに登録されたプロジェクトはありません。</p>}
         </DialogContent>
         <DialogActions>
-          <Button type="button" onClick={onClose}>キャンセル</Button>
+          <Button type="button" size="medium" onClick={onClose}>キャンセル</Button>
           <Button type="submit" variant="contained" disabled={!companyName.trim()}>書類を作成</Button>
         </DialogActions>
       </form>

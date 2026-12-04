@@ -116,12 +116,13 @@ textarea:where(:not(.MuiInputBase-input)) {
 }
 
 button:where(:not(.MuiButton-root, .MuiTab-root, .MuiIconButton-root)) {
-  padding: 10px 16px;
+  padding: 5px 10px;
   border: 1px solid #1d4ed8;
   border-radius: 6px;
   background: #1d4ed8;
   color: white;
   font: inherit;
+  font-size: 0.875rem;
   cursor: pointer;
 }
 

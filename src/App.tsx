@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Button from '@mui/material/Button'
 import type {
   ApplicationDocument,
@@ -12,8 +12,8 @@ import CareerPreview from './components/CareerPreview'
 import { CareerLayoutEditor } from './components/CareerLayoutEditor'
 import ResumePreview from './components/ResumePreview'
 import ResumeEditor from './components/ResumeEditor'
-import { CareerEditor, CareerEntriesEditor } from './components/CareerEditor'
-import { createApplicationFromProfile } from './data/createApplicationFromProfile'
+import { CareerEditor, CareerEntriesEditor, type CareerImportRequest } from './components/CareerEditor'
+import { createApplicationFromProfile, getProfileDocumentContent } from './data/createApplicationFromProfile'
 import { isProfileFile } from './utils/validateProfileFile'
 import { checkDocument, type DocumentCheckResult } from './utils/checkDocument'
 import { checkResumeLayout } from './utils/resumeLayout'
@@ -25,6 +25,7 @@ import {
 } from './components/organisms/DocumentManagementPanel'
 import { CommonProfilePanel } from './components/organisms/CommonProfilePanel'
 import { CreateApplicationDialog } from './components/organisms/CreateApplicationDialog'
+import { ImportFromProfileDialog } from './components/organisms/ImportFromProfileDialog'
 import { ResumePhotoPanel } from './components/organisms/ResumePhotoPanel'
 import { PreviewControls, type PreviewType } from './components/organisms/PreviewControls'
 import type { EditorTab } from './components/molecules/EditorTabs'
@@ -166,13 +167,35 @@ async function writeJson(directory: LocalDirectoryHandle, fileName: string, data
   }
 }
 
+async function readCommonProfile(directory: LocalDirectoryHandle): Promise<ProfileFile | null> {
+  let handle: LocalFileHandle
+  try {
+    handle = await directory.getFileHandle('profile.json')
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'NotFoundError') return null
+    throw error
+  }
+
+  const file = await handle.getFile()
+  const data: unknown = JSON.parse(await file.text())
+  if (!isProfileFile(data)) {
+    throw new Error('共通プロフィールの形式が正しくありません。入力内容は保持しています。')
+  }
+  return data
+}
+
 export default function App() {
   const [application, setApplication] =  useState<ApplicationDocument>(createSampleApplication)
   const [editingCommon, setEditingCommon] = useState(false)
   const [commonProfile, setCommonProfile] = useState(emptyCommonProfile)
   const [commonCareers, setCommonCareers] = useState<CareerEntry[]>([])
   const [commonDirty, setCommonDirty] = useState(false)
+  const [commonProfileDirectory, setCommonProfileDirectory] = useState<LocalDirectoryHandle | null>(null)
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
+  const [profileImport, setProfileImport] = useState<{
+    request: CareerImportRequest
+    careers: CareerEntry[]
+  } | null>(null)
 
   const [directory, setDirectory] =  useState<LocalDirectoryHandle | null>(null)
 
@@ -515,6 +538,7 @@ export default function App() {
       careers: commonCareers,
     }
     await writeJson(directory, 'profile.json', profileFile)
+    setCommonProfileDirectory(directory)
     setCommonDirty(false)
     setMessage('共通プロフィールをprofile.jsonに保存しました。')
   }
@@ -522,23 +546,9 @@ export default function App() {
   async function loadCommonProfile() {
     if (!directory) return
 
-    let handle: LocalFileHandle
-    try {
-      handle = await directory.getFileHandle('profile.json')
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'NotFoundError') {
-        throw new Error(
-          'profile.jsonがありません。入力した内容は「共通プロフィールを保存」で登録できます。',
-          { cause: error },
-        )
-      }
-      throw error
-    }
-
-    const file = await handle.getFile()
-    const data: unknown = JSON.parse(await file.text())
-    if (!isProfileFile(data)) {
-      throw new Error('共通プロフィールの形式が正しくありません。入力内容は保持しています。')
+    const data = await readCommonProfile(directory)
+    if (!data) {
+      throw new Error('profile.jsonがありません。入力した内容は「共通プロフィールを保存」で登録できます。')
     }
 
     if (commonDirty && !window.confirm('共通プロフィールの未保存の入力内容を破棄して読み込みますか？')) {
@@ -548,6 +558,7 @@ export default function App() {
 
     setCommonProfile(data.profile)
     setCommonCareers(data.careers ?? [])
+    setCommonProfileDirectory(directory)
     setCommonDirty(false)
     setMessage('共通プロフィールをprofile.jsonから読み込みました。')
   }
@@ -579,22 +590,33 @@ export default function App() {
     setMessage('共通プロフィールから新しい書類を作成しました。内容を確認して保存してください。')
   }
 
+  async function openProfileImport(request: CareerImportRequest) {
+    const careers = directory && !commonDirty && commonProfileDirectory !== directory
+      ? (await readCommonProfile(directory))?.careers ?? []
+      : commonCareers
+    setProfileImport({ request, careers })
+  }
+
+  const previewContent = useMemo(
+    () => editingCommon ? getProfileDocumentContent(commonProfile, commonCareers) : application,
+    [editingCommon, commonProfile, commonCareers, application],
+  )
   const resumePreviewRef = useRef<HTMLElement>(null)
   const [resumeLayoutErrors, setResumeLayoutErrors] = useState<string[]>([])
 
   useEffect(() => {
-    if (editingCommon || activeTab !== 'preview' || previewType !== 'resume') return
+    if (activeTab !== 'preview' || previewType !== 'resume') return
 
     let cancelled = false
     void document.fonts.ready.then(() => {
       if (!cancelled) {
-        setResumeLayoutErrors(checkResumeLayout(application.resume, resumePreviewRef.current))
+        setResumeLayoutErrors(checkResumeLayout(previewContent.resume, resumePreviewRef.current))
       }
     })
     return () => { cancelled = true }
-  }, [editingCommon, activeTab, previewType, application, photoUrl])
+  }, [activeTab, previewType, previewContent, photoUrl])
 
-  const documentCheck = checkDocument(application, previewType)
+  const documentCheck = checkDocument(previewContent, previewType)
   if (previewType === 'resume') documentCheck.errors.push(...resumeLayoutErrors)
 
   function getPrintBlockingMessage(result?: DocumentCheckResult) {
@@ -602,9 +624,9 @@ export default function App() {
       return '写真の読み込みが完了していません。基本情報タブで写真を確認してください。'
     }
 
-    const check = result ?? checkDocument(application, previewType)
+    const check = result ?? checkDocument(previewContent, previewType)
     const layoutErrors = !result && previewType === 'resume'
-      ? checkResumeLayout(application.resume, resumePreviewRef.current)
+      ? checkResumeLayout(previewContent.resume, resumePreviewRef.current)
       : []
     return check.errors.length > 0 || layoutErrors.length > 0
       ? '印刷前に、プレビューに表示されたエラーを修正してください。'
@@ -707,6 +729,13 @@ export default function App() {
               onCreate={createFromCommonProfile}
             />
           )}
+          {profileImport && (
+            <ImportFromProfileDialog
+              {...profileImport.request}
+              careers={profileImport.careers}
+              onClose={() => setProfileImport(null)}
+            />
+          )}
         </>
       }
       tabPanels={{
@@ -749,6 +778,7 @@ export default function App() {
               application={application}
               disabled={busy}
               onChange={editApplication}
+              onImport={(request) => void runOperation(() => openProfileImport(request))}
             />
 
             <CareerLayoutEditor
@@ -758,40 +788,38 @@ export default function App() {
             />
           </>
         ),
-        preview: editingCommon ? (
-          <p>企業別書類に切り替えると、書類のプレビューとPDF保存を利用できます。</p>
-        ) : (
+        preview: (
           <PreviewControls
             previewType={previewType}
-            companyName={application.companyName}
+            targetLabel={editingCommon ? '共通プロフィール' : application.companyName || '企業名未入力'}
             documentCheck={documentCheck}
             photoIssue={previewPhotoIssue}
             busy={busy}
-            dirty={dirty}
+            dirty={editingCommon ? commonDirty : dirty}
             canPrint={!busy && !getPrintBlockingMessage(documentCheck)}
             onPreviewTypeChange={setPreviewType}
             onPrint={printCurrentDocument}
           />
         ),
       }}
-      previewDocument={editingCommon ? null : (
+      previewDocument={
         previewType === 'career' ? (
           <CareerPreview
-            fullName={application.profile.fullName}
-            documentDate={application.documentDate}
-            content={application.careerHistory}
-            layout={application.layout}
+            fullName={previewContent.profile.fullName}
+            documentDate={previewContent.documentDate}
+            content={previewContent.careerHistory}
+            layout={previewContent.layout}
           />
         ) : (
           <ResumePreview
             ref={resumePreviewRef}
-            profile={application.profile}
-            content={application.resume}
-            documentDate={application.documentDate}
+            profile={previewContent.profile}
+            content={previewContent.resume}
+            documentDate={previewContent.documentDate}
             photoUrl={photoUrl}
           />
         )
-      )}
+      }
     />
   )
 }
