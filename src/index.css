@@ -121,6 +121,19 @@ textarea:where(:not(.MuiInputBase-input)) {
   gap: 12px;
 }
 
+.document-management-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 24px;
+  margin-block: 16px;
+  overflow-wrap: anywhere;
+}
+
+.document-management-context > p {
+  margin: 0;
+}
+
 .entry-editor {
   margin: 28px 0;
 }
