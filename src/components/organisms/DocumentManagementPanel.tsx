@@ -1,9 +1,10 @@
+import { useId } from 'react'
 import Button from '@mui/material/Button'
-
-export type DocumentFileItem = {
-  fileName: string
-  label: string
-}
+import FormControl from '@mui/material/FormControl'
+import InputLabel from '@mui/material/InputLabel'
+import MenuItem from '@mui/material/MenuItem'
+import Select from '@mui/material/Select'
+import type { DocumentFileItem } from '../../utils/workspaceStorage'
 
 type DocumentManagementPanelProps = {
   busy: boolean
@@ -37,6 +38,13 @@ export function DocumentManagementPanel({
   onRefresh,
 }: DocumentManagementPanelProps) {
   const hasDirectory = directoryName !== null
+  const selectId = useId()
+  const labelId = `${selectId}-label`
+  const selectionPlaceholder = !hasDirectory
+    ? '保存フォルダへの接続が必要です'
+    : documentFiles.length === 0
+      ? '保存済みの書類はありません'
+      : '書類を選択してください'
 
   return (
     <fieldset disabled={busy}>
@@ -74,29 +82,26 @@ export function DocumentManagementPanel({
           : '保存済みデータと一致しています'}
       </p>
 
-      <label>
-        読み込む書類
-        <select
+      <FormControl fullWidth size="small" disabled={busy || !hasDirectory || documentFiles.length === 0} sx={{ mb: 2 }}>
+        <InputLabel id={labelId} shrink>読み込む書類</InputLabel>
+        <Select
+          id={selectId}
+          labelId={labelId}
+          label="読み込む書類"
+          displayEmpty
+          notched
           value={selectedFileName}
-          disabled={!hasDirectory}
           onChange={(event) => onSelectFile(event.target.value)}
-          style={{
-            display: 'block',
-            width: '100%',
-            padding: '10px',
-            margin: '8px 0 16px',
-            font: 'inherit',
-          }}
         >
-          <option value="">書類を選択してください</option>
+          <MenuItem value="">{selectionPlaceholder}</MenuItem>
 
           {documentFiles.map((item) => (
-            <option key={item.fileName} value={item.fileName}>
+            <MenuItem key={item.fileName} value={item.fileName}>
               {item.label}
-            </option>
+            </MenuItem>
           ))}
-        </select>
-      </label>
+        </Select>
+      </FormControl>
 
       <div className="actions">
         <Button

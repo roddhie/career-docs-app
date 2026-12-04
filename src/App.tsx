@@ -19,10 +19,9 @@ import { checkDocument, type DocumentCheckResult } from './utils/checkDocument'
 import { checkResumeLayout } from './utils/resumeLayout'
 import { savePhoto, loadPhoto } from './utils/photoStorage'
 import { useResumePhoto } from './hooks/useResumePhoto'
-import {
-  DocumentManagementPanel,
-  type DocumentFileItem,
-} from './components/organisms/DocumentManagementPanel'
+import { useWorkspace } from './hooks/useWorkspace'
+import { listDocumentFiles } from './utils/workspaceStorage'
+import { DocumentManagementPanel } from './components/organisms/DocumentManagementPanel'
 import { CommonProfilePanel } from './components/organisms/CommonProfilePanel'
 import { CreateApplicationDialog } from './components/organisms/CreateApplicationDialog'
 import { ImportFromProfileDialog } from './components/organisms/ImportFromProfileDialog'
@@ -30,86 +29,7 @@ import { ResumePhotoPanel } from './components/organisms/ResumePhotoPanel'
 import { PreviewControls, type PreviewType } from './components/organisms/PreviewControls'
 import type { EditorTab } from './components/molecules/EditorTabs'
 import { DocumentWorkspaceTemplate } from './components/templates/DocumentWorkspaceTemplate'
-
-type WritableFile = {
-  write: (data: string | Blob) => Promise<void>
-  close: () => Promise<void>
-  abort: () => Promise<void>
-}
-
-type LocalFileHandle = {
-  kind: 'file'
-  name: string
-  getFile: () => Promise<File>
-  createWritable: () => Promise<WritableFile>
-}
-
-type LocalDirectoryHandle = {
-  kind: 'directory'
-  name: string
-
-  getDirectoryHandle: (
-    name: string,
-    options?: { create?: boolean },
-  ) => Promise<LocalDirectoryHandle>
-
-  getFileHandle: (
-    name: string,
-    options?: { create?: boolean },
-  ) => Promise<LocalFileHandle>
-
-  removeEntry: (name: string) => Promise<void>
-
-  values: () => AsyncIterableIterator<
-    LocalFileHandle | LocalDirectoryHandle
-  >
-}
-
-type DirectoryPickerWindow = Window & {
-  showDirectoryPicker?: (options: {
-    mode: 'readwrite'
-  }) => Promise<LocalDirectoryHandle>
-}
-
-async function listDocumentFiles(
-  directory: LocalDirectoryHandle,
-): Promise<DocumentFileItem[]> {
-  const items: DocumentFileItem[] = []
-
-  for await (const entry of directory.values()) {
-    if (entry.kind !== 'file') continue
-
-    const isDocumentFile =
-      entry.name === 'application.json' ||
-      /^application-[a-zA-Z0-9-]+\.json$/.test(entry.name)
-
-    if (!isDocumentFile) continue
-
-    let label = `${entry.name}（読込不可）`
-
-    try {
-      const file = await entry.getFile()
-      const data: unknown = JSON.parse(await file.text())
-
-      if (isApplicationDocument(data)) {
-        label =
-          `${data.companyName || '企業名未入力'}` +
-          ` ／ ${data.jobTitle || '職種未入力'}` +
-          ` ／ ${entry.name}`
-      }
-    } catch {
-      // 読めないファイルも一覧に残し、
-      // 読込操作時にエラーを表示する。
-    }
-
-    items.push({
-      fileName: entry.name,
-      label,
-    })
-  }
-
-  return items.sort((a, b) => a.label.localeCompare(b.label, 'ja'))
-}
+import { WorkspaceFolderControls } from './components/organisms/WorkspaceFolderControls'
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof DOMException) {
@@ -150,7 +70,7 @@ function emptyCommonProfile(): PersonalProfile {
   }
 }
 
-async function writeJson(directory: LocalDirectoryHandle, fileName: string, data: object) {
+async function writeJson(directory: FileSystemDirectoryHandle, fileName: string, data: object) {
   const handle = await directory.getFileHandle(fileName, { create: true })
   const writable = await handle.createWritable()
 
@@ -167,8 +87,8 @@ async function writeJson(directory: LocalDirectoryHandle, fileName: string, data
   }
 }
 
-async function readCommonProfile(directory: LocalDirectoryHandle): Promise<ProfileFile | null> {
-  let handle: LocalFileHandle
+async function readCommonProfile(directory: FileSystemDirectoryHandle): Promise<ProfileFile | null> {
+  let handle: FileSystemFileHandle
   try {
     handle = await directory.getFileHandle('profile.json')
   } catch (error) {
@@ -190,28 +110,28 @@ export default function App() {
   const [commonProfile, setCommonProfile] = useState(emptyCommonProfile)
   const [commonCareers, setCommonCareers] = useState<CareerEntry[]>([])
   const [commonDirty, setCommonDirty] = useState(false)
-  const [commonProfileDirectory, setCommonProfileDirectory] = useState<LocalDirectoryHandle | null>(null)
+  const [commonProfileLoaded, setCommonProfileLoaded] = useState(false)
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [profileImport, setProfileImport] = useState<{
     request: CareerImportRequest
     careers: CareerEntry[]
   } | null>(null)
 
-  const [directory, setDirectory] =  useState<LocalDirectoryHandle | null>(null)
+  const { supported, connection, directory, selectWorkspace, reconnectWorkspace, updateDocumentFiles } = useWorkspace()
+  const documentFiles = connection.status === 'connected' ? connection.files : []
 
   const [previewType, setPreviewType] = useState<PreviewType>('career')
 
   const [activeTab, setActiveTab] = useState<EditorTab>('basic')
 
-  const [documentFiles, setDocumentFiles] = useState<DocumentFileItem[]>([])
-
   // 現在編集中の書類の保存先。複製直後は未保存なのでnull。
   const [currentFileName, setCurrentFileName] = useState<string | null>(null)
 
   // 一覧で選択した「次に読み込む書類」。
-  const [selectedFileName, setSelectedFileName] = useState('')
+  const [selectedName, setSelectedFileName] = useState('')
+  const selectedFileName = documentFiles.some((item) => item.fileName === selectedName) ? selectedName : ''
 
-  const [message, setMessage] = useState('保存先を選択してください。')
+  const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [dirty, setDirty] = useState(true)
   const operationRunning = useRef(false)
@@ -222,9 +142,6 @@ export default function App() {
   const previewPhotoIssue = previewType === 'resume' && hasPhotoPath && !photoUrl
     ? photoError || '写真を読み込んでいます。表示されてから印刷してください。'
     : null
-
-  const pickerWindow = window as DirectoryPickerWindow
-  const supported = typeof pickerWindow.showDirectoryPicker === 'function'
 
   useEffect(() => {
     if (!dirty && !commonDirty) return
@@ -257,42 +174,39 @@ export default function App() {
     }
   }
 
-  async function selectDirectory() {
-    const picker = pickerWindow.showDirectoryPicker
+  function switchFolderEditors() {
+    if ((dirty || commonDirty) && !window.confirm(
+      '現在のフォルダでの未保存の変更を破棄して、別の保存フォルダに切り替えますか？',
+    )) return false
 
-    if (!picker) {
-      setMessage('保存先の選択に対応したChromeで開いてください。')
-      return
-    }
-
-    const selected = await picker.call(window, { mode: 'readwrite' })
-    const files = await listDocumentFiles(selected)
-
-    setDirectory(selected)
-    setDocumentFiles(files)
-    setSelectedFileName(files[0]?.fileName ?? '')
-
-    // 別のフォルダを選んだので、
-    // 現在の入力内容と保存済みファイルの対応を解除する。
+    setSelectedFileName('')
     setCurrentFileName(null)
+    setApplication(createSampleApplication())
     setDirty(true)
+    setCommonProfile(emptyCommonProfile())
+    setCommonCareers([])
+    setCommonDirty(false)
+    setCommonProfileLoaded(false)
+    setCreateDialogOpen(false)
+    setProfileImport(null)
+    return true
+  }
 
-    setMessage(
-      `保存先「${selected.name}」を選択しました。` +
-        '保存済みのプロフィールや書類は、編集対象を切り替えて読み込めます。',
-    )
+  async function selectDirectory() {
+    const connected = await selectWorkspace(switchFolderEditors)
+    setMessage(connected ? '' : 'フォルダの切り替えをキャンセルしました。')
   }
 
   async function refreshDocumentFiles() {
     if (!directory) return
 
     const files = await listDocumentFiles(directory)
-    setDocumentFiles(files)
+    updateDocumentFiles(() => files)
 
     setSelectedFileName((current) =>
       files.some((item) => item.fileName === current)
         ? current
-        : files[0]?.fileName ?? '',
+        : '',
     )
 
     setMessage('書類一覧を更新しました。入力内容は変更していません。')
@@ -348,14 +262,14 @@ export default function App() {
 
     setApplication(savedApplication)
     setCurrentFileName(targetFileName)
-    setSelectedFileName(targetFileName)
+    if (!selectedFileName) setSelectedFileName(targetFileName)
     setDirty(false)
 
     // 保存に成功した後、一覧の更新だけが失敗した場合は
     // 保存失敗とは区別して案内する。
     try {
       const files = await listDocumentFiles(directory)
-      setDocumentFiles(files)
+      updateDocumentFiles(() => files)
       setMessage(`${targetFileName}を保存しました。`)
     } catch {
       setMessage(
@@ -411,12 +325,13 @@ export default function App() {
     )
     if (!selectedFile) return
 
-    const pendingChanges = dirty ? '未保存の入力内容も破棄されます。' : ''
+    const deletingCurrent = selectedFileName === currentFileName
+    const editorNotice = deletingCurrent
+      ? '\n削除後はサンプルの書類を表示します。' + (dirty ? '未保存の入力内容も破棄されます。' : '')
+      : ''
     if (
       !window.confirm(
-        `「${selectedFile.label}」を削除しますか？\n` +
-          '削除後はサンプルの書類を表示します。' +
-          pendingChanges,
+        `「${selectedFile.label}」を削除しますか？` + editorNotice,
       )
     ) {
       setMessage('削除をキャンセルしました。')
@@ -426,15 +341,17 @@ export default function App() {
     await directory.getFileHandle(selectedFile.fileName)
     await directory.removeEntry(selectedFile.fileName)
 
-    setDocumentFiles((files) =>
+    updateDocumentFiles((files) =>
       files.filter((item) => item.fileName !== selectedFile.fileName),
     )
     setSelectedFileName('')
-    setCurrentFileName(null)
-    setApplication(createSampleApplication())
-    setDirty(true)
-    setActiveTab('basic')
-    setPreviewType('career')
+    if (deletingCurrent) {
+      setCurrentFileName(null)
+      setApplication(createSampleApplication())
+      setDirty(true)
+      setActiveTab('basic')
+      setPreviewType('career')
+    }
     setMessage(`${selectedFile.fileName}を削除しました。`)
   }
 
@@ -538,7 +455,7 @@ export default function App() {
       careers: commonCareers,
     }
     await writeJson(directory, 'profile.json', profileFile)
-    setCommonProfileDirectory(directory)
+    setCommonProfileLoaded(true)
     setCommonDirty(false)
     setMessage('共通プロフィールをprofile.jsonに保存しました。')
   }
@@ -558,7 +475,7 @@ export default function App() {
 
     setCommonProfile(data.profile)
     setCommonCareers(data.careers ?? [])
-    setCommonProfileDirectory(directory)
+    setCommonProfileLoaded(true)
     setCommonDirty(false)
     setMessage('共通プロフィールをprofile.jsonから読み込みました。')
   }
@@ -591,7 +508,7 @@ export default function App() {
   }
 
   async function openProfileImport(request: CareerImportRequest) {
-    const careers = directory && !commonDirty && commonProfileDirectory !== directory
+    const careers = directory && !commonDirty && !commonProfileLoaded
       ? (await readCommonProfile(directory))?.careers ?? []
       : commonCareers
     setProfileImport({ request, careers })
@@ -668,15 +585,17 @@ export default function App() {
         <>
           <fieldset disabled={busy}>
             <legend>保存フォルダ・編集対象</legend>
+            <WorkspaceFolderControls
+              connection={connection}
+              supported={supported}
+              busy={busy}
+              onSelect={() => void runOperation(selectDirectory)}
+              onReconnect={() => void runOperation(async () => {
+                setMessage('')
+                await reconnectWorkspace()
+              })}
+            />
             <div className="actions">
-              <Button
-                type="button"
-                variant="contained"
-                disabled={busy || !supported}
-                onClick={() => void runOperation(selectDirectory)}
-              >
-                保存フォルダを選択
-              </Button>
               <Button
                 type="button"
                 variant={editingCommon ? 'contained' : 'outlined'}
@@ -694,7 +613,6 @@ export default function App() {
                 企業別書類
               </Button>
             </div>
-            <p>保存先：{directory?.name ?? '未選択'}</p>
           </fieldset>
           {editingCommon ? (
             <CommonProfilePanel
