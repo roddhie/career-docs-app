@@ -1,3 +1,4 @@
+import Button from '@mui/material/Button'
 import SkillsTable from './SkillsTable'
 import { CheckboxField } from './molecules/CheckboxField'
 import { DocumentMultilineField } from './molecules/DocumentMultilineField'
@@ -35,7 +36,7 @@ type RowActionsProps = {
 }
 
 function AddFromProfileButton({ onClick }: { onClick: () => void }) {
-  return <button type="button" onClick={onClick}>共通プロフィールから追加</button>
+  return <Button type="button" variant="contained" onClick={onClick}>共通プロフィールから追加</Button>
 }
 
 function RowActions({
@@ -49,26 +50,28 @@ function RowActions({
 }: RowActionsProps) {
   return (
     <div className="actions">
-      <button
+      <Button
         type="button"
+        variant="contained"
         disabled={index === 0}
         onClick={() => onMove(-1)}
       >
         上へ
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
+        variant="contained"
         disabled={index === total - 1}
         onClick={() => onMove(1)}
       >
         下へ
-      </button>
-      <button type="button" onClick={onRemove}>
+      </Button>
+      <Button type="button" variant="contained" onClick={onRemove}>
         削除
-      </button>
-      <button type="button" onClick={onAdd}>
+      </Button>
+      <Button type="button" variant="contained" onClick={onAdd}>
         {addLabel}
-      </button>
+      </Button>
       {onImport && <AddFromProfileButton onClick={onImport} />}
     </div>
   )
@@ -459,9 +462,9 @@ export function CareerEntriesEditor({ careers, disabled, onChange, onImport }: C
 
           {career.projects.length === 0 && (
             <div className="actions">
-              <button type="button" onClick={() => addProject(career.id)}>
+              <Button type="button" variant="contained" onClick={() => addProject(career.id)}>
                 この職歴にプロジェクトを追加
-              </button>
+              </Button>
               {onImport && <AddFromProfileButton onClick={() => importProjects(career, careerIndex)} />}
             </div>
           )}
@@ -484,7 +487,7 @@ export function CareerEntriesEditor({ careers, disabled, onChange, onImport }: C
 
       {careers.length === 0 && (
         <div className="actions">
-          <button type="button" onClick={() => addCareer()}>職歴を追加</button>
+          <Button type="button" variant="contained" onClick={() => addCareer()}>職歴を追加</Button>
           {onImport && <AddFromProfileButton onClick={() => importCareers()} />}
         </div>
       )}

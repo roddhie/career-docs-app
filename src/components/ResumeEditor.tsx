@@ -4,6 +4,7 @@
   DatedEntry,
   PersonalProfile,
 } from '../types/documents'
+import Button from '@mui/material/Button'
 import InputBase from '@mui/material/InputBase'
 import { useId, useRef, useState, type CSSProperties } from 'react'
 import {
@@ -441,9 +442,15 @@ export default function ResumeEditor({
           <div className="resume-history-options">
             <span>学歴・職歴は現在 {historyCount} / {historyRowLimit}行</span>
             {document && (
-              <button
+              <Button
                 className="resume-history-gap-toggle"
                 type="button"
+                variant={blankLineEnabled ? 'contained' : 'outlined'}
+                startIcon={
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 21V4m0 1h14l-3 4 3 4H5" />
+                  </svg>
+                }
                 aria-pressed={blankLineEnabled}
                 disabled={!blankLineEnabled && historyCount >= historyRowLimit}
                 onClick={() =>
@@ -457,11 +464,8 @@ export default function ResumeEditor({
                   }))
                 }
               >
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M5 21V4m0 1h14l-3 4 3 4H5" />
-                </svg>
                 学歴と職歴の間を1行空ける
-              </button>
+              </Button>
             )}
           </div>
           {historyCount > historyRowLimit && (

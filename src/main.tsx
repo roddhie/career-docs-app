@@ -6,7 +6,16 @@ import App from './App.tsx'
 
 const theme = createTheme({
   components: {
-    MuiButton: { defaultProps: { size: 'small' } },
+    MuiButton: {
+      defaultProps: { size: 'small' },
+      styleOverrides: {
+        sizeSmall: {
+          minHeight: 36,
+          paddingInline: 12,
+          fontSize: '0.875rem',
+        },
+      },
+    },
   },
 })
 

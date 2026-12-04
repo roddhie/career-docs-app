@@ -115,22 +115,6 @@ textarea:where(:not(.MuiInputBase-input)) {
   max-inline-size: var(--document-content-width);
 }
 
-button:where(:not(.MuiButton-root, .MuiTab-root, .MuiIconButton-root)) {
-  padding: 5px 10px;
-  border: 1px solid #1d4ed8;
-  border-radius: 6px;
-  background: #1d4ed8;
-  color: white;
-  font: inherit;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-
-button:disabled:where(:not(.MuiButton-root, .MuiTab-root, .MuiIconButton-root)) {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -178,7 +162,7 @@ button:disabled:where(:not(.MuiButton-root, .MuiTab-root, .MuiIconButton-root)) 
   outline-offset: -4px;
 }
 
-.editor-panel .MuiButton-root:focus-visible {
+.MuiButton-root:focus-visible {
   outline: 3px solid #172033;
   outline-offset: 3px;
 }
