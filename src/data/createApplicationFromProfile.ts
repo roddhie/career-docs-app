@@ -1,11 +1,13 @@
 import type {
   ApplicationDocument,
+  CareerEntry,
   PersonalProfile,
 } from '../types/documents'
 
 export function createApplicationFromProfile(
   profile: PersonalProfile,
   companyName: string,
+  careers: CareerEntry[] = [],
 ): ApplicationDocument {
   const now = new Date()
   const timestamp = now.toISOString()
@@ -37,7 +39,7 @@ export function createApplicationFromProfile(
     careerHistory: {
       summary: '',
       skills: [],
-      careers: [],
+      careers: structuredClone(careers),
       selfPromotion: '',
     },
 

@@ -111,6 +111,8 @@ export type ProfileFile = {
   schemaVersion: 1
   updatedAt: string
   profile: PersonalProfile
+  // 旧形式の profile.json にはこの項目がない。
+  careers?: CareerEntry[]
 }
 
 // 応募先ごとに保存するJSONの形式。

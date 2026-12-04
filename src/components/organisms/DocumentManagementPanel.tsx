@@ -6,7 +6,6 @@ export type DocumentFileItem = {
 }
 
 type DocumentManagementPanelProps = {
-  supported: boolean
   busy: boolean
   dirty: boolean
   directoryName: string | null
@@ -14,7 +13,6 @@ type DocumentManagementPanelProps = {
   currentFileName: string | null
   selectedFileName: string
   documentFiles: readonly DocumentFileItem[]
-  onSelectDirectory: () => void
   onSave: () => void
   onDuplicate: () => void
   onSelectFile: (fileName: string) => void
@@ -24,7 +22,6 @@ type DocumentManagementPanelProps = {
 }
 
 export function DocumentManagementPanel({
-  supported,
   busy,
   dirty,
   directoryName,
@@ -32,7 +29,6 @@ export function DocumentManagementPanel({
   currentFileName,
   selectedFileName,
   documentFiles,
-  onSelectDirectory,
   onSave,
   onDuplicate,
   onSelectFile,
@@ -47,15 +43,6 @@ export function DocumentManagementPanel({
       <legend>書類の管理・保存</legend>
 
       <div className="actions">
-        <Button
-          type="button"
-          variant="contained"
-          disabled={busy || !supported}
-          onClick={onSelectDirectory}
-        >
-          保存フォルダを選択
-        </Button>
-
         <Button
           type="button"
           variant="contained"
@@ -75,7 +62,6 @@ export function DocumentManagementPanel({
         </Button>
       </div>
 
-      <p>保存先：{directoryName ?? '未選択'}</p>
       <p>
         編集中：{companyName || '企業名未入力'}
       </p>

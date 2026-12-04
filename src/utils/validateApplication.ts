@@ -1,4 +1,4 @@
-import type { ApplicationDocument } from '../types/documents'
+import type { ApplicationDocument, CareerEntry, PersonalProfile } from '../types/documents'
 import { isSkillColumnWidths } from './skillColumnWidths'
 
 type JsonObject = Record<string, unknown>
@@ -36,7 +36,7 @@ function isAddress(value: unknown): boolean {
   )
 }
 
-function isProfile(value: unknown): boolean {
+export function isPersonalProfile(value: unknown): value is PersonalProfile {
   return (
     isObject(value) &&
     hasStrings(value, [
@@ -106,12 +106,16 @@ function isCareer(value: unknown): boolean {
   )
 }
 
+export function isCareerList(value: unknown): value is CareerEntry[] {
+  return isArrayOf(value, isCareer)
+}
+
 function isCareerHistory(value: unknown): boolean {
   return (
     isObject(value) &&
     hasStrings(value, ['summary', 'selfPromotion']) &&
     isArrayOf(value.skills, isSkill) &&
-    isArrayOf(value.careers, isCareer)
+    isCareerList(value.careers)
   )
 }
 
@@ -160,7 +164,7 @@ export function isApplicationDocument(
       'documentDate',
     ]) &&
     (value.status === 'draft' || value.status === 'submitted') &&
-    isProfile(value.profile) &&
+    isPersonalProfile(value.profile) &&
     isObject(value.resume) &&
     hasStrings(value.resume, ['motivation', 'personalRequests']) &&
     (value.resume.blankLineBetweenEducationAndEmployment === undefined ||
