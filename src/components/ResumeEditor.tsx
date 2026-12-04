@@ -4,6 +4,7 @@
   DatedEntry,
   PersonalProfile,
 } from '../types/documents'
+import Button from '@mui/material/Button'
 import InputBase from '@mui/material/InputBase'
 import { useId, useRef, useState, type CSSProperties } from 'react'
 import {
@@ -19,12 +20,14 @@ import { LabeledTextField, type LabeledTextFieldType } from './molecules/Labeled
 import './ResumeEditor.css'
 
 type ResumeEditorProps = {
-  application: ApplicationDocument
+  profile: PersonalProfile
   disabled: boolean
   section: 'resume' | 'basic'
-  onChange: (
-    update: (current: ApplicationDocument) => ApplicationDocument,
-  ) => void
+  onProfileChange: (patch: Partial<PersonalProfile>) => void
+  document?: {
+    application: ApplicationDocument
+    onChange: (update: (current: ApplicationDocument) => ApplicationDocument) => void
+  }
 }
 
 function ResumeTextField({ label, value, field, onChange }: {
@@ -327,61 +330,55 @@ function EntryEditor({
 }
 
 export default function ResumeEditor({
-  application,
+  profile,
   disabled,
   section,
-  onChange,
+  onProfileChange,
+  document,
 }: ResumeEditorProps) {
-  const profile = application.profile
-  const blankLineEnabled = application.resume.blankLineBetweenEducationAndEmployment ?? false
+  const blankLineEnabled = document?.application.resume.blankLineBetweenEducationAndEmployment ?? false
   const blankLineCount = blankLineEnabled ? 1 : 0
   const historyRowLimit = RESUME_HISTORY_INPUT_ROWS
   const historyCount = profile.education.length + profile.employment.length + blankLineCount
 
-  function updateProfile(patch: Partial<PersonalProfile>) {
-    onChange((current) => ({
-      ...current,
-      profile: {
-        ...current.profile,
-        ...patch,
-      },
-    }))
-  }
-
   return (
     <fieldset className="document-editor" disabled={disabled}>
       <legend>
-        {section === 'basic' ? '応募先・基本情報' : '履歴書の編集'}
+        {section === 'basic' ? (document ? '応募先・基本情報' : '基本情報') : '履歴書の編集'}
       </legend>
 
       {section === 'basic' && (
         <>
-          <div className="resume-application-fields">
-            <LabeledTextField
-              label="応募先企業"
-              value={application.companyName}
-              disabled={disabled}
-              onChange={(companyName) => onChange((current) => ({ ...current, companyName }))}
-            />
+          {document && (
+            <>
+              <div className="resume-application-fields">
+                <LabeledTextField
+                  label="応募先企業"
+                  value={document.application.companyName}
+                  disabled={disabled}
+                  onChange={(companyName) => document.onChange((current) => ({ ...current, companyName }))}
+                />
 
-            <LabeledTextField
-              label="書類の日付"
-              type="date"
-              value={application.documentDate}
-              disabled={disabled}
-              onChange={(documentDate) => onChange((current) => ({ ...current, documentDate }))}
-            />
-          </div>
+                <LabeledTextField
+                  label="書類の日付"
+                  type="date"
+                  value={document.application.documentDate}
+                  disabled={disabled}
+                  onChange={(documentDate) => document.onChange((current) => ({ ...current, documentDate }))}
+                />
+              </div>
 
-          <LabeledTextField
-            className="resume-job-title-field"
-            label="応募職種"
-            value={application.jobTitle}
-            disabled={disabled}
-            onChange={(jobTitle) => onChange((current) => ({ ...current, jobTitle }))}
-          />
+              <LabeledTextField
+                className="resume-job-title-field"
+                label="応募職種"
+                value={document.application.jobTitle}
+                disabled={disabled}
+                onChange={(jobTitle) => document.onChange((current) => ({ ...current, jobTitle }))}
+              />
 
-          <h3>基本情報</h3>
+              <h3>基本情報</h3>
+            </>
+          )}
 
           <div className="resume-personal-fields">
             {personalFields.map((field) => (
@@ -392,7 +389,7 @@ export default function ResumeEditor({
                 type={field.type}
                 value={profile[field.key]}
                 disabled={disabled}
-                onChange={(value) => updateProfile({ [field.key]: value })}
+                onChange={(value) => onProfileChange({ [field.key]: value })}
               />
             ))}
           </div>
@@ -401,7 +398,7 @@ export default function ResumeEditor({
             title="現住所"
             address={profile.currentAddress}
             disabled={disabled}
-            onChange={(address) => updateProfile({ currentAddress: address })}
+            onChange={(address) => onProfileChange({ currentAddress: address })}
           />
 
           <CheckboxField
@@ -409,7 +406,7 @@ export default function ResumeEditor({
             checked={profile.useCurrentAddressForContact}
             disabled={disabled}
             onChange={(useCurrentAddressForContact) =>
-              updateProfile({ useCurrentAddressForContact })
+              onProfileChange({ useCurrentAddressForContact })
             }
           />
 
@@ -418,7 +415,7 @@ export default function ResumeEditor({
               title="別の連絡先"
               address={profile.contactAddress}
               disabled={disabled}
-              onChange={(address) => updateProfile({ contactAddress: address })}
+              onChange={(address) => onProfileChange({ contactAddress: address })}
             />
           )}
         </>
@@ -426,88 +423,97 @@ export default function ResumeEditor({
 
       {section === 'resume' && (
         <>
-      <p>「学歴」「職歴」は印刷時に自動で追加されます。</p>
+          <p>「学歴」「職歴」は印刷時に自動で追加されます。</p>
 
-      <EntryEditor
-        title="学歴"
-        entries={profile.education}
-        maxRows={historyRowLimit - profile.employment.length - blankLineCount}
-        onChange={(entries) => updateProfile({ education: entries })}
-      />
+          <EntryEditor
+            title="学歴"
+            entries={profile.education}
+            maxRows={historyRowLimit - profile.employment.length - blankLineCount}
+            onChange={(entries) => onProfileChange({ education: entries })}
+          />
 
-      <EntryEditor
-        title="職歴"
-        entries={profile.employment}
-        maxRows={historyRowLimit - profile.education.length - blankLineCount}
-        onChange={(entries) => updateProfile({ employment: entries })}
-      />
+          <EntryEditor
+            title="職歴"
+            entries={profile.employment}
+            maxRows={historyRowLimit - profile.education.length - blankLineCount}
+            onChange={(entries) => onProfileChange({ employment: entries })}
+          />
 
-      <div className="resume-history-options">
-        <span>学歴・職歴は現在 {historyCount} / {historyRowLimit}行</span>
-        <button
-          className="resume-history-gap-toggle"
-          type="button"
-          aria-pressed={blankLineEnabled}
-          disabled={!blankLineEnabled && historyCount >= historyRowLimit}
-          onClick={() =>
-            onChange((current) => ({
-              ...current,
-              resume: {
-                ...current.resume,
-                blankLineBetweenEducationAndEmployment:
-                  !current.resume.blankLineBetweenEducationAndEmployment,
-              },
-            }))
-          }
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 21V4m0 1h14l-3 4 3 4H5" />
-          </svg>
-          学歴と職歴の間を1行空ける
-        </button>
-      </div>
-      {historyCount > historyRowLimit && (
-        <p role="alert">学歴・職歴は空行を含めて合計{historyRowLimit}行以内に調整してください。</p>
-      )}
+          <div className="resume-history-options">
+            <span>学歴・職歴は現在 {historyCount} / {historyRowLimit}行</span>
+            {document && (
+              <Button
+                className="resume-history-gap-toggle"
+                type="button"
+                variant={blankLineEnabled ? 'contained' : 'outlined'}
+                startIcon={
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 21V4m0 1h14l-3 4 3 4H5" />
+                  </svg>
+                }
+                aria-pressed={blankLineEnabled}
+                disabled={!blankLineEnabled && historyCount >= historyRowLimit}
+                onClick={() =>
+                  document.onChange((current) => ({
+                    ...current,
+                    resume: {
+                      ...current.resume,
+                      blankLineBetweenEducationAndEmployment:
+                        !current.resume.blankLineBetweenEducationAndEmployment,
+                    },
+                  }))
+                }
+              >
+                学歴と職歴の間を1行空ける
+              </Button>
+            )}
+          </div>
+          {historyCount > historyRowLimit && (
+            <p role="alert">学歴・職歴は空行を含めて合計{historyRowLimit}行以内に調整してください。</p>
+          )}
 
-      <EntryEditor
-        title="免許・資格"
-        entries={profile.qualifications}
-        maxRows={RESUME_QUALIFICATION_ROWS}
-        showRowCount
-        onChange={(entries) => updateProfile({ qualifications: entries })}
-      />
+          <EntryEditor
+            title="免許・資格"
+            entries={profile.qualifications}
+            maxRows={RESUME_QUALIFICATION_ROWS}
+            showRowCount
+            onChange={(entries) => onProfileChange({ qualifications: entries })}
+          />
 
-      {profile.qualifications.length > RESUME_QUALIFICATION_ROWS && (
-        <p role="alert">免許・資格の行数を{RESUME_QUALIFICATION_ROWS}行以内に調整してください。</p>
-      )}
+          {profile.qualifications.length > RESUME_QUALIFICATION_ROWS && (
+            <p role="alert">免許・資格の行数を{RESUME_QUALIFICATION_ROWS}行以内に調整してください。</p>
+          )}
 
-      <h3>志望動機・本人希望</h3>
+          {document && (
+            <>
+              <h3>志望動機・本人希望</h3>
 
-      <ResumeTextField
-        field="motivation"
-        label="志望の動機、特技、アピールポイントなど"
-        value={application.resume.motivation}
-        onChange={(motivation) =>
-          onChange((current) => ({
-            ...current,
-            resume: { ...current.resume, motivation },
-          }))
-        }
-      />
+              <ResumeTextField
+                field="motivation"
+                label="志望の動機、特技、アピールポイントなど"
+                value={document.application.resume.motivation}
+                onChange={(motivation) =>
+                  document.onChange((current) => ({
+                    ...current,
+                    resume: { ...current.resume, motivation },
+                  }))
+                }
+              />
 
-      <ResumeTextField
-        field="personalRequests"
-        label="本人希望記入欄"
-        value={application.resume.personalRequests}
-        onChange={(personalRequests) =>
-          onChange((current) => ({
-            ...current,
-            resume: { ...current.resume, personalRequests },
-          }))
-        }
-      />
+              <ResumeTextField
+                field="personalRequests"
+                label="本人希望記入欄"
+                value={document.application.resume.personalRequests}
+                onChange={(personalRequests) =>
+                  document.onChange((current) => ({
+                    ...current,
+                    resume: { ...current.resume, personalRequests },
+                  }))
+                }
+              />
 
+            </>
+          )}
         </>
       )}
     </fieldset>

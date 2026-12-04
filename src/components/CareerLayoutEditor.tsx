@@ -1,3 +1,4 @@
+import Button from '@mui/material/Button'
 import type {
   ApplicationDocument,
   CareerSectionId,
@@ -83,21 +84,23 @@ export function CareerLayoutEditor({
 
           <div className="career-layout-section-controls">
             <div className="actions">
-              <button
+              <Button
                 type="button"
+                variant="contained"
                 disabled={index === 0}
                 onClick={() => moveSection(index, -1)}
               >
                 上へ
-              </button>
+              </Button>
 
-              <button
+              <Button
                 type="button"
+                variant="contained"
                 disabled={index === layout.careerSectionOrder.length - 1}
                 onClick={() => moveSection(index, 1)}
               >
                 下へ
-              </button>
+              </Button>
             </div>
 
             <CheckboxField

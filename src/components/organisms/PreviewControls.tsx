@@ -5,7 +5,7 @@ export type PreviewType = 'career' | 'resume'
 
 type PreviewControlsProps = {
   previewType: PreviewType
-  companyName: string
+  targetLabel: string
   documentCheck: DocumentCheckResult
   photoIssue: string | null
   busy: boolean
@@ -17,7 +17,7 @@ type PreviewControlsProps = {
 
 export function PreviewControls({
   previewType,
-  companyName,
+  targetLabel,
   documentCheck,
   photoIssue,
   busy,
@@ -36,7 +36,7 @@ export function PreviewControls({
         印刷対象：
         {previewType === 'resume' ? '履歴書' : '職務経歴書'}
         {' ／ '}
-        {companyName || '企業名未入力'}
+        {targetLabel}
       </p>
 
       {documentCheck.errors.length > 0 && (

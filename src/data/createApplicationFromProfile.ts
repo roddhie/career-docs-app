@@ -1,15 +1,14 @@
 import type {
   ApplicationDocument,
+  CareerEntry,
   PersonalProfile,
 } from '../types/documents'
 
-export function createApplicationFromProfile(
+export function getProfileDocumentContent(
   profile: PersonalProfile,
-  companyName: string,
-): ApplicationDocument {
-  const now = new Date()
-  const timestamp = now.toISOString()
-
+  careers: CareerEntry[],
+  now = new Date(),
+): Pick<ApplicationDocument, 'profile' | 'documentDate' | 'resume' | 'careerHistory' | 'layout'> {
   const documentDate = [
     now.getFullYear(),
     String(now.getMonth() + 1).padStart(2, '0'),
@@ -17,17 +16,8 @@ export function createApplicationFromProfile(
   ].join('-')
 
   return {
-    schemaVersion: 1,
-    id: crypto.randomUUID(),
-    companyName,
-    jobTitle: '',
-    createdAt: timestamp,
-    updatedAt: timestamp,
     documentDate,
-    status: 'draft',
-
-    // 企業別書類が独立した内容を保持するようにコピーする。
-    profile: structuredClone(profile),
+    profile,
 
     resume: {
       motivation: '',
@@ -37,7 +27,7 @@ export function createApplicationFromProfile(
     careerHistory: {
       summary: '',
       skills: [],
-      careers: [],
+      careers,
       selfPromotion: '',
     },
 
@@ -56,5 +46,24 @@ export function createApplicationFromProfile(
       pageBreakBeforeCareerIds: [],
       pageBreakBeforeProjectIds: [],
     },
+  }
+}
+
+export function createApplicationFromProfile(
+  profile: PersonalProfile,
+  companyName: string,
+  careers: CareerEntry[] = [],
+): ApplicationDocument {
+  const now = new Date()
+  const timestamp = now.toISOString()
+  return {
+    schemaVersion: 1,
+    id: crypto.randomUUID(),
+    companyName,
+    jobTitle: '',
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    status: 'draft',
+    ...getProfileDocumentContent(structuredClone(profile), structuredClone(careers), now),
   }
 }

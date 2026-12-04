@@ -131,19 +131,6 @@
   gap: 8px 16px;
 }
 
-.resume-history-gap-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  font-size: 0.875rem;
-}
-
-.resume-history-gap-toggle[aria-pressed="false"] {
-  background: white;
-  color: #1d4ed8;
-}
-
 .resume-history-gap-toggle svg {
   inline-size: 18px;
   block-size: 18px;

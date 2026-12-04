@@ -79,6 +79,11 @@
   content: '';
 }
 
+.skill-column-resize:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .skill-column-resize:is(:hover, :focus-visible, :active)::before {
   background: #1d4ed8;
 }

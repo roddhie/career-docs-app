@@ -7,6 +7,7 @@ type ResumePhotoPanelProps = {
   photoLoading: boolean
   photoError: string | null
   busy: boolean
+  common: boolean
   onSelectPhoto: (file: File) => void
   onRemovePhoto: () => void
 }
@@ -18,6 +19,7 @@ export function ResumePhotoPanel({
   photoLoading,
   photoError,
   busy,
+  common,
   onSelectPhoto,
   onRemovePhoto,
 }: ResumePhotoPanelProps) {
@@ -77,11 +79,11 @@ export function ResumePhotoPanel({
         disabled={busy || !hasPhotoPath}
         onClick={onRemovePhoto}
       >
-        この書類の写真を解除
+        {common ? '共通プロフィールの写真を解除' : 'この書類の写真を解除'}
       </Button>
 
       <p>
-        選択・解除後は「編集中の書類を保存」を押してください。
+        選択・解除後は「{common ? '共通プロフィールを保存' : '編集中の書類を保存'}」を押してください。
         解除しても、他の書類で使用できるよう画像ファイルは残します。
       </p>
     </fieldset>
