@@ -18,8 +18,7 @@ export function CommonProfilePanel({
   onCreate,
 }: CommonProfilePanelProps) {
   return (
-    <fieldset className="editor-panel" disabled={busy}>
-      <legend>共通プロフィールの管理</legend>
+    <section aria-label="共通プロフィールの管理">
       <div className="actions">
         <Button type="button" variant="contained" disabled={!hasDirectory || busy} onClick={onLoad}>
           共通プロフィールを読み込む
@@ -32,6 +31,6 @@ export function CommonProfilePanel({
         </Button>
       </div>
       {dirty && <p>共通プロフィールに未保存の変更があります。</p>}
-    </fieldset>
+    </section>
   )
 }

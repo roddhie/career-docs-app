@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import Button from '@mui/material/Button'
 import type {
   ApplicationDocument,
   CareerEntry,
@@ -29,7 +28,6 @@ import { ResumePhotoPanel } from './components/organisms/ResumePhotoPanel'
 import { PreviewControls, type PreviewType } from './components/organisms/PreviewControls'
 import type { EditorTab } from './components/molecules/EditorTabs'
 import { DocumentWorkspaceTemplate } from './components/templates/DocumentWorkspaceTemplate'
-import { WorkspaceFolderControls } from './components/organisms/WorkspaceFolderControls'
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof DOMException) {
@@ -583,63 +581,39 @@ export default function App() {
       statusMessage={busy ? '処理中です…' : message}
       documentManagement={
         <>
-          <fieldset disabled={busy}>
-            <legend>保存フォルダ・編集対象</legend>
-            <WorkspaceFolderControls
-              connection={connection}
-              supported={supported}
-              busy={busy}
-              onSelect={() => void runOperation(selectDirectory)}
-              onReconnect={() => void runOperation(async () => {
-                setMessage('')
-                await reconnectWorkspace()
-              })}
-            />
-            <div className="actions">
-              <Button
-                type="button"
-                variant={editingCommon ? 'contained' : 'outlined'}
-                aria-pressed={editingCommon}
-                onClick={() => switchEditingTarget(true)}
-              >
-                共通プロフィール
-              </Button>
-              <Button
-                type="button"
-                variant={editingCommon ? 'outlined' : 'contained'}
-                aria-pressed={!editingCommon}
-                onClick={() => switchEditingTarget(false)}
-              >
-                企業別書類
-              </Button>
-            </div>
-          </fieldset>
-          {editingCommon ? (
-            <CommonProfilePanel
-              hasDirectory={directory !== null}
-              busy={busy}
-              dirty={commonDirty}
-              onLoad={() => void runOperation(loadCommonProfile)}
-              onSave={() => void runOperation(saveCommonProfile)}
-              onCreate={() => setCreateDialogOpen(true)}
-            />
-          ) : (
-            <DocumentManagementPanel
-              busy={busy}
-              dirty={dirty}
-              directoryName={directory?.name ?? null}
-              companyName={application.companyName}
-              currentFileName={currentFileName}
-              selectedFileName={selectedFileName}
-              documentFiles={documentFiles}
-              onSave={() => void runOperation(saveApplication)}
-              onDuplicate={duplicateApplication}
-              onSelectFile={setSelectedFileName}
-              onLoad={() => void runOperation(loadApplication)}
-              onDelete={() => void runOperation(deleteSelectedApplication)}
-              onRefresh={() => void runOperation(refreshDocumentFiles)}
-            />
-          )}
+          <DocumentManagementPanel
+            busy={busy}
+            dirty={dirty}
+            connection={connection}
+            pickerSupported={supported}
+            editingCommon={editingCommon}
+            companyName={application.companyName}
+            currentFileName={currentFileName}
+            selectedFileName={selectedFileName}
+            documentFiles={documentFiles}
+            onSave={() => void runOperation(saveApplication)}
+            onDuplicate={duplicateApplication}
+            onEditingTargetChange={switchEditingTarget}
+            onSelectDirectory={() => void runOperation(selectDirectory)}
+            onReconnect={() => void runOperation(async () => {
+              setMessage('')
+              await reconnectWorkspace()
+            })}
+            onSelectFile={setSelectedFileName}
+            onLoad={() => void runOperation(loadApplication)}
+            onDelete={() => void runOperation(deleteSelectedApplication)}
+            onRefresh={() => void runOperation(refreshDocumentFiles)}
+            commonProfileControls={
+              <CommonProfilePanel
+                hasDirectory={directory !== null}
+                busy={busy}
+                dirty={commonDirty}
+                onLoad={() => void runOperation(loadCommonProfile)}
+                onSave={() => void runOperation(saveCommonProfile)}
+                onCreate={() => setCreateDialogOpen(true)}
+              />
+            }
+          />
           {createDialogOpen && (
             <CreateApplicationDialog
               careers={commonCareers}
