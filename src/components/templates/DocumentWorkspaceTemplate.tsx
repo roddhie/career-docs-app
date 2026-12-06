@@ -19,11 +19,12 @@ type Props = {
   onNavigate: (screen: WorkspaceScreen) => void
   busy: boolean
   statusMessage: string
+  toolbar?: ReactNode
   children: ReactNode
   previewDocument?: ReactNode
 }
 
-export function DocumentWorkspaceTemplate({ screen, onNavigate, busy, statusMessage, children, previewDocument }: Props) {
+export function DocumentWorkspaceTemplate({ screen, onNavigate, busy, statusMessage, toolbar, children, previewDocument }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   const previousScreen = useRef(screen)
 
@@ -38,7 +39,15 @@ export function DocumentWorkspaceTemplate({ screen, onNavigate, busy, statusMess
       <main className="workspace-main" data-screen={screen}>
         <div className="workspace-ui">
           <h1 ref={heading} tabIndex={-1}>{titles[screen]}</h1>
-          <p className="workspace-status" role="status">{statusMessage}</p>
+          {!toolbar && <p className="workspace-status" role="status">{statusMessage}</p>}
+        </div>
+        {toolbar && (
+          <div className="workspace-edit-header">
+            {toolbar}
+            <p className="workspace-status" role="status">{statusMessage}</p>
+          </div>
+        )}
+        <div className="workspace-ui">
           {children}
         </div>
         {previewDocument && (

@@ -87,6 +87,7 @@
 }
 
 .workspace-ui,
+.workspace-edit-header,
 .workspace-preview {
   max-inline-size: var(--workspace-content-width);
   margin-inline: auto;
@@ -98,6 +99,24 @@
 
 .workspace-status:empty {
   margin: 0;
+}
+
+.workspace-edit-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 12;
+  padding-block: 8px;
+  background: #f5f7fa;
+}
+
+.workspace-edit-header > .workspace-status:not(:empty) {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+}
+
+.workspace-target-picker {
+  flex: 1 1 15rem;
+  min-inline-size: 0;
 }
 
 .workspace-toolbar,
@@ -120,10 +139,6 @@
 .workspace-folder-summary p {
   margin: 0;
   overflow-wrap: anywhere;
-}
-
-.workspace-profile-controls {
-  margin-block: 16px 0;
 }
 
 .workspace-scroll {
@@ -220,7 +235,8 @@
   }
 
   .workspace-sidebar,
-  .workspace-ui {
+  .workspace-ui,
+  .workspace-edit-header {
     display: none !important;
   }
 
