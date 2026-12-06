@@ -11,6 +11,7 @@ const titles: Record<WorkspaceScreen, string> = {
   careerPreview: '職務経歴書プレビュー',
   layout: 'レイアウト設定',
   documents: '書類管理',
+  selection: '応募状況',
 }
 
 type Props = {

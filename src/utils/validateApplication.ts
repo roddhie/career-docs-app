@@ -1,17 +1,18 @@
 import type { ApplicationDocument, CareerEntry, DocumentLayout, PersonalProfile, SkillEntry } from '../types/documents'
 import { isSkillColumnWidths } from './skillColumnWidths'
+import { isApplicationCaseId } from '../data/applicationSelection'
 
 type JsonObject = Record<string, unknown>
 
-function isObject(value: unknown): value is JsonObject {
+export function isObject(value: unknown): value is JsonObject {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function hasStrings(value: JsonObject, keys: string[]): boolean {
+export function hasStrings(value: JsonObject, keys: string[]): boolean {
   return keys.every((key) => typeof value[key] === 'string')
 }
 
-function isArrayOf(
+export function isArrayOf(
   value: unknown,
   validate: (item: unknown) => boolean,
 ): boolean {
@@ -159,6 +160,7 @@ export function isApplicationDocument(
   return (
     isObject(value) &&
     value.schemaVersion === 1 &&
+    (value.applicationCaseId === undefined || isApplicationCaseId(value.applicationCaseId)) &&
     hasStrings(value, [
       'id',
       'companyName',

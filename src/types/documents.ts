@@ -125,6 +125,8 @@ export type ProfileFile = {
 export type ApplicationDocument = {
   schemaVersion: 1
   id: string
+  // 旧形式では未設定。既存書類の保存や上書きで保持する。
+  applicationCaseId?: string
   companyName: string
   jobTitle: string
   createdAt: string

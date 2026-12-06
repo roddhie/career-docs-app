@@ -4,7 +4,7 @@ import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemButton from '@mui/material/ListItemButton'
 
-export type WorkspaceScreen = 'home' | 'basic' | 'resume' | 'career' | 'resumePreview' | 'careerPreview' | 'layout' | 'documents'
+export type WorkspaceScreen = 'home' | 'basic' | 'resume' | 'career' | 'resumePreview' | 'careerPreview' | 'layout' | 'documents' | 'selection'
 
 type Props = {
   screen: WorkspaceScreen
@@ -87,6 +87,7 @@ export function WorkspaceSidebar({ screen, busy, onNavigate }: Props) {
           {item('basic', '基本情報')}
           {item('resume', '履歴書')}
           {item('career', '職務経歴書')}
+          {item('selection', '応募状況')}
           <SidebarGroup title="プレビュー" id="workspace-preview-links" open={previewOpen} busy={busy} onToggle={() => setPreviewOpen((open) => !open)}>
             {item('resumePreview', '履歴書プレビュー')}
             {item('careerPreview', '職務経歴書プレビュー')}

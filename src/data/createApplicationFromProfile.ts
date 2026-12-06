@@ -5,6 +5,8 @@ import type {
   ProfileCareerHistory,
 } from '../types/documents'
 import { createDocumentLayout, keepCareerPageBreaks } from './documentLayout'
+import type { LinkedApplication } from './applicationSelection'
+import { formatLocalDate } from '../utils/localDate'
 
 export function getProfileDocumentContent(
   profile: PersonalProfile,
@@ -12,14 +14,8 @@ export function getProfileDocumentContent(
   layout: DocumentLayout,
   now = new Date(),
 ): Pick<ApplicationDocument, 'profile' | 'documentDate' | 'resume' | 'careerHistory' | 'layout'> {
-  const documentDate = [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, '0'),
-    String(now.getDate()).padStart(2, '0'),
-  ].join('-')
-
   return {
-    documentDate,
+    documentDate: formatLocalDate(now),
     profile,
 
     resume: {
@@ -41,12 +37,13 @@ export function createApplicationFromProfile(
   companyName: string,
   careerHistory: ProfileCareerHistory = { summary: '', skills: [], careers: [] },
   layout: DocumentLayout = createDocumentLayout(),
-): ApplicationDocument {
+): LinkedApplication {
   const now = new Date()
   const timestamp = now.toISOString()
   return {
     schemaVersion: 1,
     id: crypto.randomUUID(),
+    applicationCaseId: crypto.randomUUID(),
     companyName,
     jobTitle: '',
     createdAt: timestamp,
