@@ -91,7 +91,7 @@ type EntryEditorProps = {
   title: string
   entries: DatedEntry[]
   maxRows: number
-  showRowCount?: boolean
+  rowCountLabel: string
   notice?: ReactNode
   onChange: (entries: DatedEntry[]) => void
 }
@@ -164,7 +164,7 @@ function EntryEditor({
   title,
   entries,
   maxRows,
-  showRowCount = false,
+  rowCountLabel,
   notice,
   onChange,
 }: EntryEditorProps) {
@@ -218,9 +218,7 @@ function EntryEditor({
     <section className="entry-editor">
       <h3>
         {title}
-        {showRowCount && (
-          <span className="resume-entry-count">現在 {entries.length} / {maxRows}行</span>
-        )}
+        <span className="resume-entry-count">{rowCountLabel}</span>
       </h3>
       {notice}
 
@@ -323,6 +321,7 @@ export default function ResumeEditor({
   const blankLineCount = blankLineEnabled ? 1 : 0
   const historyRowLimit = RESUME_HISTORY_INPUT_ROWS
   const historyCount = profile.education.length + profile.employment.length + blankLineCount
+  const historyRowCountLabel = `学歴・職歴は現在 ${historyCount} / ${historyRowLimit}行`
 
   return (
     <fieldset className="document-editor" disabled={disabled}>
@@ -407,7 +406,6 @@ export default function ResumeEditor({
       {section === 'resume' && (
         <>
           <p>「学歴」「職歴」は印刷時に自動で追加されます。</p>
-          <p>学歴・職歴は現在 {historyCount} / {historyRowLimit}行</p>
           {historyCount > historyRowLimit && (
             <DocumentNotice
               severity="error"
@@ -419,6 +417,7 @@ export default function ResumeEditor({
             title="学歴"
             entries={profile.education}
             maxRows={historyRowLimit - profile.employment.length - blankLineCount}
+            rowCountLabel={historyRowCountLabel}
             onChange={(entries) => onProfileChange({ education: entries })}
           />
 
@@ -426,6 +425,7 @@ export default function ResumeEditor({
             title="職歴"
             entries={profile.employment}
             maxRows={historyRowLimit - profile.education.length - blankLineCount}
+            rowCountLabel={historyRowCountLabel}
             onChange={(entries) => onProfileChange({ employment: entries })}
           />
 
@@ -433,7 +433,7 @@ export default function ResumeEditor({
             title="免許・資格"
             entries={profile.qualifications}
             maxRows={RESUME_QUALIFICATION_ROWS}
-            showRowCount
+            rowCountLabel={`現在 ${profile.qualifications.length} / ${RESUME_QUALIFICATION_ROWS}行`}
             notice={profile.qualifications.length > RESUME_QUALIFICATION_ROWS && (
               <DocumentNotice
                 severity="error"
