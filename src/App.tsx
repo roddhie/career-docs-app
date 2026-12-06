@@ -5,6 +5,7 @@ import type {
   CareerEntry,
   CareerHistoryContent,
   PersonalProfile,
+  ProfileCareerHistory,
   ProfileFile,
 } from './types/documents'
 import { isApplicationDocument } from './utils/validateApplication'
@@ -21,11 +22,12 @@ import { checkResumeLayout } from './utils/resumeLayout'
 import { savePhoto, loadPhoto } from './utils/photoStorage'
 import { useResumePhoto } from './hooks/useResumePhoto'
 import { useWorkspace } from './hooks/useWorkspace'
-import { listDocumentFiles } from './utils/workspaceStorage'
+import { listDocumentFiles, type DocumentFileItem } from './utils/workspaceStorage'
 import { DocumentManagementPanel } from './components/organisms/DocumentManagementPanel'
 import { CreateApplicationDialog } from './components/organisms/CreateApplicationDialog'
 import { EditingTargetPicker } from './components/organisms/EditingTargetPicker'
 import { ImportFromProfileDialog } from './components/organisms/ImportFromProfileDialog'
+import { OverwriteDocumentDialog } from './components/organisms/OverwriteDocumentDialog'
 import { ResumePhotoPanel } from './components/organisms/ResumePhotoPanel'
 import { PreviewControls } from './components/organisms/PreviewControls'
 import type { WorkspaceScreen } from './components/organisms/WorkspaceSidebar'
@@ -72,8 +74,7 @@ function emptyCommonProfile(): PersonalProfile {
   }
 }
 
-async function writeJson(directory: FileSystemDirectoryHandle, fileName: string, data: object) {
-  const handle = await directory.getFileHandle(fileName, { create: true })
+async function writeJson(handle: FileSystemFileHandle, data: object) {
   const writable = await handle.createWritable()
 
   try {
@@ -89,14 +90,18 @@ async function writeJson(directory: FileSystemDirectoryHandle, fileName: string,
   }
 }
 
-async function readCommonProfile(directory: FileSystemDirectoryHandle): Promise<ProfileFile | null> {
-  let handle: FileSystemFileHandle
+async function findFile(directory: FileSystemDirectoryHandle, fileName: string) {
   try {
-    handle = await directory.getFileHandle('profile.json')
+    return await directory.getFileHandle(fileName)
   } catch (error) {
     if (error instanceof DOMException && error.name === 'NotFoundError') return null
     throw error
   }
+}
+
+async function readCommonProfile(directory: FileSystemDirectoryHandle): Promise<ProfileFile | null> {
+  const handle = await findFile(directory, 'profile.json')
+  if (!handle) return null
 
   const file = await handle.getFile()
   const data: unknown = JSON.parse(await file.text())
@@ -104,6 +109,19 @@ async function readCommonProfile(directory: FileSystemDirectoryHandle): Promise<
     throw new Error('共通プロフィールの形式が正しくありません。入力内容は保持しています。')
   }
   return data
+}
+
+async function readApplication(handle: FileSystemFileHandle): Promise<ApplicationDocument> {
+  const file = await handle.getFile()
+  const data: unknown = JSON.parse(await file.text())
+  if (!isApplicationDocument(data)) {
+    throw new Error('対応していない書類データです。入力内容は保持しています。')
+  }
+  return data
+}
+
+function makeProfileFile(profile: PersonalProfile, { careers, summary, skills }: ProfileCareerHistory): ProfileFile {
+  return { schemaVersion: 1, updatedAt: new Date().toISOString(), profile, careers, summary, skills }
 }
 
 type EditorAction =
@@ -124,6 +142,7 @@ export default function App() {
   const [commonProfileLoaded, setCommonProfileLoaded] = useState(false)
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [pendingEditorAction, setPendingEditorAction] = useState<EditorAction | null>(null)
+  const [overwriteDestinations, setOverwriteDestinations] = useState<DocumentFileItem[] | null>(null)
   const [profileImport, setProfileImport] = useState<{
     request: CareerImportRequest
     careers: CareerEntry[]
@@ -235,22 +254,10 @@ export default function App() {
     const targetFileName =
       currentFileName ?? `application-${documentId}.json`
 
-    let exists = false
-
-    try {
-      await directory.getFileHandle(targetFileName)
-      exists = true
-    } catch (error) {
-      if (
-        !(error instanceof DOMException &&
-          error.name === 'NotFoundError')
-      ) {
-        throw error
-      }
-    }
+    const existingHandle = await findFile(directory, targetFileName)
 
     if (
-      exists && (confirmOverwrite || targetFileName !== currentFileName) &&
+      existingHandle && (confirmOverwrite || targetFileName !== currentFileName) &&
       !window.confirm(
         `${targetFileName}を現在の内容で上書きしますか？`,
       )
@@ -265,7 +272,8 @@ export default function App() {
       updatedAt: new Date().toISOString(),
     }
 
-    await writeJson(directory, targetFileName, savedApplication)
+    const handle = existingHandle ?? await directory.getFileHandle(targetFileName, { create: true })
+    await writeJson(handle, savedApplication)
 
     setApplication(savedApplication)
     setCurrentFileName(targetFileName)
@@ -285,6 +293,56 @@ export default function App() {
       )
     }
     return true
+  }
+
+  async function chooseOverwriteDestination() {
+    if (!directory || !hasApplication) return
+
+    const [profile, files] = await Promise.all([
+      findFile(directory, 'profile.json'),
+      listDocumentFiles(directory),
+    ])
+    setOverwriteDestinations([
+      ...(profile ? [{ fileName: 'profile.json', label: '共通プロフィール ／ profile.json' }] : []),
+      ...files.filter((item) => item.fileName !== currentFileName),
+    ])
+  }
+
+  async function overwriteOtherFile(fileName: string) {
+    if (!directory || !hasApplication || fileName === currentFileName) return
+
+    const handle = await directory.getFileHandle(fileName)
+    if (application.profile.photoPath) {
+      await loadPhoto(directory, application.profile.photoPath)
+    }
+
+    if (fileName === 'profile.json') {
+      const profileFile = makeProfileFile(application.profile, application.careerHistory)
+      await writeJson(handle, profileFile)
+      if (!commonDirty) applyCommonProfile(structuredClone(profileFile))
+      setMessage('共通プロフィールを上書き保存しました。')
+      return
+    }
+
+    const destination = await readApplication(handle)
+    await writeJson(handle, {
+      ...destination,
+      updatedAt: new Date().toISOString(),
+      jobTitle: application.jobTitle,
+      documentDate: application.documentDate,
+      profile: application.profile,
+      resume: application.resume,
+      careerHistory: application.careerHistory,
+      layout: application.layout,
+    } satisfies ApplicationDocument)
+
+    try {
+      const files = await listDocumentFiles(directory)
+      updateDocumentFiles(() => files)
+      setMessage(`${destination.companyName || '企業名未入力'}の書類（${fileName}）を上書き保存しました。`)
+    } catch {
+      setMessage(`${fileName}は上書き保存済みです。「一覧を更新」で書類一覧を読み直してください。`)
+    }
   }
 
   async function selectPhoto(file: File) {
@@ -406,27 +464,14 @@ export default function App() {
       await loadPhoto(directory, commonProfile.photoPath)
     }
 
-    if (confirmOverwrite) {
-      try {
-        await directory.getFileHandle('profile.json')
-        if (!window.confirm('profile.jsonを現在の共通プロフィールで上書きしますか？')) {
-          setMessage('共通プロフィールの保存をキャンセルしました。')
-          return false
-        }
-      } catch (error) {
-        if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error
-      }
+    const existingHandle = await findFile(directory, 'profile.json')
+    if (existingHandle && confirmOverwrite && !window.confirm('profile.jsonを現在の共通プロフィールで上書きしますか？')) {
+      setMessage('共通プロフィールの保存をキャンセルしました。')
+      return false
     }
 
-    const profileFile: ProfileFile = {
-      schemaVersion: 1,
-      updatedAt: new Date().toISOString(),
-      profile: commonProfile,
-      careers: commonCareerHistory.careers,
-      summary: commonCareerHistory.summary,
-      skills: commonCareerHistory.skills,
-    }
-    await writeJson(directory, 'profile.json', profileFile)
+    const handle = existingHandle ?? await directory.getFileHandle('profile.json', { create: true })
+    await writeJson(handle, makeProfileFile(commonProfile, commonCareerHistory))
     setCommonProfileLoaded(true)
     setCommonDirty(false)
     setMessage('共通プロフィールをprofile.jsonに保存しました。')
@@ -579,12 +624,7 @@ export default function App() {
     if (action.kind === 'document') {
       if (!directory) return
       const handle = await directory.getFileHandle(action.fileName)
-      const file = await handle.getFile()
-      const data: unknown = JSON.parse(await file.text())
-      if (!isApplicationDocument(data)) {
-        throw new Error('対応していない書類データです。入力内容は保持しています。')
-      }
-      nextDocument = data
+      nextDocument = await readApplication(handle)
     } else if (action.kind !== 'duplicate' && directory && (
       action.kind === 'profile' ||
       (decision === 'discard' && editingCommon) ||
@@ -732,6 +772,7 @@ export default function App() {
           documentFiles={documentFiles}
           onSave={() => void runOperation(saveApplication)}
           onDuplicate={duplicateApplication}
+          onOverwriteOther={() => void runOperation(chooseOverwriteDestination)}
           onSelectFile={setSelectedFileName}
           onLoad={() => requestEditorAction({ kind: 'document', fileName: selectedFileName, screen: 'basic' })}
           onDelete={() => void runOperation(deleteSelectedApplication)}
@@ -855,6 +896,19 @@ export default function App() {
           {...profileImport.request}
           careers={profileImport.careers}
           onClose={() => setProfileImport(null)}
+        />
+      )}
+      {overwriteDestinations && (
+        <OverwriteDocumentDialog
+          sourceName={application.companyName}
+          sourceFileName={currentFileName}
+          destinations={overwriteDestinations}
+          commonDirty={commonDirty}
+          onClose={() => setOverwriteDestinations(null)}
+          onOverwrite={(fileName) => {
+            setOverwriteDestinations(null)
+            void runOperation(() => overwriteOtherFile(fileName))
+          }}
         />
       )}
       {pendingEditorAction && (

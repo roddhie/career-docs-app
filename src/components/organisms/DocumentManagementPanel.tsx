@@ -17,6 +17,7 @@ type DocumentManagementPanelProps = {
   documentFiles: readonly DocumentFileItem[]
   onSave: () => void
   onDuplicate: () => void
+  onOverwriteOther: () => void
   onSelectFile: (fileName: string) => void
   onLoad: () => void
   onDelete: () => void
@@ -34,6 +35,7 @@ export function DocumentManagementPanel({
   documentFiles,
   onSave,
   onDuplicate,
+  onOverwriteOther,
   onSelectFile,
   onLoad,
   onDelete,
@@ -62,6 +64,9 @@ export function DocumentManagementPanel({
             </Button>
             <Button type="button" variant="outlined" disabled={busy} onClick={onDuplicate}>
               別企業用に複製
+            </Button>
+            <Button type="button" variant="outlined" disabled={busy || !hasDirectory} onClick={onOverwriteOther}>
+              別ファイルを上書き保存
             </Button>
           </div>
         </>

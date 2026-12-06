@@ -10,7 +10,7 @@ const titles: Record<WorkspaceScreen, string> = {
   resumePreview: '履歴書プレビュー',
   careerPreview: '職務経歴書プレビュー',
   layout: 'レイアウト設定',
-  documents: '保存済み書類',
+  documents: '書類管理',
 }
 
 type Props = {
