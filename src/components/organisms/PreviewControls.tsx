@@ -1,5 +1,6 @@
 import Button from '@mui/material/Button'
 import type { DocumentCheckResult } from '../../utils/checkDocument'
+import { DocumentNotice } from '../molecules/DocumentNotice'
 
 export type PreviewType = 'career' | 'resume'
 
@@ -7,7 +8,7 @@ type PreviewControlsProps = {
   previewType: PreviewType
   targetLabel: string
   documentCheck: DocumentCheckResult
-  photoIssue: string | null
+  photoIssue: { severity: 'info' | 'error'; message: string } | null
   busy: boolean
   dirty: boolean
   canPrint: boolean
@@ -28,8 +29,6 @@ export function PreviewControls({
     <fieldset className="editor-panel" disabled={busy}>
       <legend>プレビュー・印刷</legend>
 
-      {photoIssue && <p role="alert">{photoIssue}</p>}
-
       <p>
         印刷対象：
         {previewType === 'resume' ? '履歴書' : '職務経歴書'}
@@ -37,32 +36,26 @@ export function PreviewControls({
         {targetLabel}
       </p>
 
-      {documentCheck.errors.length > 0 && (
-        <div className="document-check document-check-error">
-          <h3>印刷前に修正してください</h3>
-          <ul>
-            {documentCheck.errors.map((error) => (
-              <li key={error}>{error}</li>
-            ))}
-          </ul>
-        </div>
+      {photoIssue && (
+        <DocumentNotice
+          severity={photoIssue.severity}
+          messages={photoIssue.message}
+          guidance={photoIssue.severity === 'error' ? '印刷前に「基本情報」で顔写真を確認してください。' : undefined}
+        />
       )}
 
-      {documentCheck.warnings.length > 0 && (
-        <div className="document-check document-check-warning">
-          <h3>未入力の確認事項</h3>
-          <p>
-            意図した空欄であれば、そのまま印刷できます。
-          </p>
-          <ul>
-            {documentCheck.warnings.map((warning) => (
-              <li key={warning}>{warning}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      <DocumentNotice
+        severity="error"
+        messages={documentCheck.errors}
+        guidance="印刷前に修正してください。"
+      />
+      <DocumentNotice
+        severity="warning"
+        messages={documentCheck.warnings}
+        guidance="意図した空欄で、ほかの印刷条件を満たしていれば、そのまま印刷できます。"
+      />
 
-      {documentCheck.errors.length === 0 &&
+      {!photoIssue && documentCheck.errors.length === 0 &&
         documentCheck.warnings.length === 0 && (
           <p>自動チェックの対象項目に問題は見つかりませんでした。</p>
         )}
