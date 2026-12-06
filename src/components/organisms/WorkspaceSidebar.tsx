@@ -43,6 +43,7 @@ function SidebarGroup({
 export function WorkspaceSidebar({ screen, busy, onNavigate }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   function item(target: WorkspaceScreen, title: string) {
     return (
@@ -90,7 +91,9 @@ export function WorkspaceSidebar({ screen, busy, onNavigate }: Props) {
             {item('resumePreview', '履歴書プレビュー')}
             {item('careerPreview', '職務経歴書プレビュー')}
           </SidebarGroup>
-          {item('layout', 'レイアウト設定')}
+          <SidebarGroup title="設定" id="workspace-settings-links" open={settingsOpen} busy={busy} onToggle={() => setSettingsOpen((open) => !open)}>
+            {item('layout', 'レイアウト設定')}
+          </SidebarGroup>
         </List>
       </nav>
     </aside>

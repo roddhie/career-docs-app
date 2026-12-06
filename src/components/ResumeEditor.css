@@ -43,24 +43,6 @@
   padding-inline: 2px;
 }
 
-.resume-entry-row {
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.resume-entry-row > legend {
-  /* 各行の名前は読み上げ用に残す。 */
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
 .resume-entry-count {
   display: inline-block;
   margin-inline-start: 12px;
@@ -68,45 +50,27 @@
   font-weight: 400;
 }
 
-.resume-entry-fields {
-  display: grid;
-  grid-template-columns: var(--resume-history-year-width) var(--resume-history-month-width) minmax(0, 1fr);
-  min-inline-size: 0;
+.resume-entry-table {
   font-family: var(--document-font-family);
   font-size: var(--document-font-size);
   line-height: var(--resume-line-height);
 }
 
-.resume-entry-fields label {
-  min-inline-size: 0;
-  margin-block-end: 0;
+.resume-entry-table th,
+.resume-entry-table td {
+  padding: 4px;
+  border: 1px solid #cbd5e1;
+  vertical-align: top;
 }
 
-.resume-entry-with-actions {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 8px;
+.resume-entry-table th {
+  text-align: start;
+  background: #f8fafc;
 }
 
-.resume-entry-move-buttons {
-  display: grid;
-}
-
-.resume-entry-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.resume-entry-with-actions > .resume-entry-actions {
-  margin-block-start: 20px;
-}
-
-.resume-entry-fields > label input {
-  padding-block: 6px;
-  margin-block-end: 0;
-  inline-size: calc(100% - 6px);
-  padding-inline: 4px;
+.resume-entry-table input:not(.MuiInputBase-input) {
+  margin: 0;
+  padding: 6px 4px;
 }
 
 .resume-entry-description .MuiInputBase-root {

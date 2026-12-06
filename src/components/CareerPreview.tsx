@@ -1,5 +1,5 @@
 import SkillsTable from './SkillsTable'
-import { defaultCareerSectionOrder } from '../data/documentLayout'
+import { getCareerSectionOrder } from '../data/documentLayout'
 import type {
   CareerHistoryContent,
   CareerSectionId,
@@ -12,6 +12,7 @@ type Props = {
   documentDate: string
   content: CareerHistoryContent
   layout: DocumentLayout
+  includeSelfPromotion: boolean
 }
 
 function formatMonth(value: string): string {
@@ -37,6 +38,7 @@ export default function CareerPreview({
   documentDate,
   content,
   layout,
+  includeSelfPromotion,
 }: Props) {
   function renderSection(sectionId: CareerSectionId) {
     switch (sectionId) {
@@ -195,7 +197,7 @@ export default function CareerPreview({
         </div>
       </header>
 
-      {(layout.careerSectionOrder ?? defaultCareerSectionOrder).map((sectionId) => {
+      {getCareerSectionOrder(layout, includeSelfPromotion).map((sectionId) => {
         const firstCareer = content.careers[0]
 
         const breakBeforeFirstCareer =

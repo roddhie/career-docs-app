@@ -118,6 +118,7 @@ export type ProfileFile = {
   careers?: CareerEntry[]
   summary?: string
   skills?: SkillEntry[]
+  layout?: DocumentLayout
 }
 
 // 応募先ごとに保存するJSONの形式。

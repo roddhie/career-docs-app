@@ -4,6 +4,7 @@ import type {
   ApplicationDocument,
   CareerEntry,
   CareerHistoryContent,
+  DocumentLayout,
   PersonalProfile,
   ProfileCareerHistory,
   ProfileFile,
@@ -15,7 +16,7 @@ import ResumePreview from './components/ResumePreview'
 import ResumeEditor from './components/ResumeEditor'
 import { CareerEditor, CareerContentEditor, type CareerImportRequest } from './components/CareerEditor'
 import { createApplicationFromProfile, getProfileDocumentContent } from './data/createApplicationFromProfile'
-import { getResumeContent } from './data/documentLayout'
+import { createDocumentLayout, getCareerSectionOrder, getResumeContent, keepCareerPageBreaks } from './data/documentLayout'
 import { isProfileFile } from './utils/validateProfileFile'
 import { checkDocument } from './utils/checkDocument'
 import { checkResumeLayout } from './utils/resumeLayout'
@@ -120,8 +121,17 @@ async function readApplication(handle: FileSystemFileHandle): Promise<Applicatio
   return data
 }
 
-function makeProfileFile(profile: PersonalProfile, { careers, summary, skills }: ProfileCareerHistory): ProfileFile {
-  return { schemaVersion: 1, updatedAt: new Date().toISOString(), profile, careers, summary, skills }
+function makeProfileFile(profile: PersonalProfile, { careers, summary, skills }: ProfileCareerHistory, layout: DocumentLayout): ProfileFile {
+  return { schemaVersion: 1, updatedAt: new Date().toISOString(), profile, careers, summary, skills, layout }
+}
+
+type CommonDocument = { careerHistory: CareerHistoryContent; layout: DocumentLayout }
+
+function emptyCommonDocument(): CommonDocument {
+  return {
+    careerHistory: { summary: '', skills: [], careers: [], selfPromotion: '' },
+    layout: createDocumentLayout(),
+  }
 }
 
 type EditorAction =
@@ -135,9 +145,8 @@ export default function App() {
   const [hasApplication, setHasApplication] = useState(false)
   const [editingCommon, setEditingCommon] = useState(true)
   const [commonProfile, setCommonProfile] = useState(emptyCommonProfile)
-  const [commonCareerHistory, setCommonCareerHistory] = useState<CareerHistoryContent>({
-    summary: '', skills: [], careers: [], selfPromotion: '',
-  })
+  const [commonDocument, setCommonDocument] = useState(emptyCommonDocument)
+  const { careerHistory: commonCareerHistory, layout: commonLayout } = commonDocument
   const [commonDirty, setCommonDirty] = useState(false)
   const [commonProfileLoaded, setCommonProfileLoaded] = useState(false)
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
@@ -319,7 +328,10 @@ export default function App() {
     }
 
     if (fileName === 'profile.json') {
-      const profileFile = makeProfileFile(application.profile, application.careerHistory)
+      const profileFile = makeProfileFile(application.profile, application.careerHistory, {
+        ...application.layout,
+        blankLineBetweenEducationAndEmployment: getResumeContent(application).blankLineBetweenEducationAndEmployment,
+      })
       await writeJson(handle, profileFile)
       if (!commonDirty) applyCommonProfile(structuredClone(profileFile))
       setMessage('共通プロフィールを上書き保存しました。')
@@ -473,7 +485,7 @@ export default function App() {
     }
 
     const handle = existingHandle ?? await directory.getFileHandle('profile.json', { create: true })
-    await writeJson(handle, makeProfileFile(commonProfile, commonCareerHistory))
+    await writeJson(handle, makeProfileFile(commonProfile, commonCareerHistory, commonLayout))
     setCommonProfileLoaded(true)
     setCommonDirty(false)
     setMessage('共通プロフィールをprofile.jsonに保存しました。')
@@ -489,25 +501,29 @@ export default function App() {
 
   function resetCommonProfile() {
     setCommonProfile(emptyCommonProfile())
-    setCommonCareerHistory({ summary: '', skills: [], careers: [], selfPromotion: '' })
+    setCommonDocument(emptyCommonDocument())
     setCommonDirty(false)
     setCommonProfileLoaded(false)
   }
 
   function applyCommonProfile(data: ProfileFile) {
     setCommonProfile(data.profile)
-    setCommonCareerHistory({
-      careers: data.careers ?? [],
-      summary: data.summary ?? '',
-      skills: data.skills ?? [],
-      selfPromotion: '',
+    setCommonDocument({
+      careerHistory: {
+        careers: data.careers ?? [],
+        summary: data.summary ?? '',
+        skills: data.skills ?? [],
+        selfPromotion: '',
+      },
+      layout: data.layout ?? createDocumentLayout(),
     })
     setCommonProfileLoaded(true)
     setCommonDirty(false)
   }
 
-  function editCommonCareerHistory(update: (current: CareerHistoryContent) => CareerHistoryContent) {
-    setCommonCareerHistory(update)
+  function editCommonDocument(update: (current: CommonDocument) => CommonDocument) {
+    if (operationRunning.current) return
+    setCommonDocument(update)
     setCommonDirty(true)
     setMessage('共通プロフィールを変更しました。保存してください。')
   }
@@ -515,7 +531,7 @@ export default function App() {
   function createFromCommonProfile(companyName: string, careers: CareerEntry[]) {
     const { summary, skills } = commonCareerHistory
     openApplicationDraft(
-      createApplicationFromProfile(commonProfile, companyName, { summary, skills, careers }),
+      createApplicationFromProfile(commonProfile, companyName, { summary, skills, careers }, commonLayout),
       '共通プロフィールから新しい書類を作成しました。内容を確認して保存してください。',
     )
     setCreateDialogOpen(false)
@@ -529,11 +545,13 @@ export default function App() {
   }
 
   const previewContent = useMemo(
-    () => editingCommon ? getProfileDocumentContent(commonProfile, commonCareerHistory) : {
-      ...application,
-      resume: getResumeContent(application),
+    () => {
+      const target = editingCommon
+        ? getProfileDocumentContent(commonProfile, commonCareerHistory, commonLayout)
+        : application
+      return { ...target, resume: getResumeContent(target) }
     },
-    [editingCommon, commonProfile, commonCareerHistory, application],
+    [editingCommon, commonProfile, commonCareerHistory, commonLayout, application],
   )
   const resumePreviewRef = useRef<HTMLElement>(null)
   const [resumeLayoutErrors, setResumeLayoutErrors] = useState<string[]>([])
@@ -586,7 +604,7 @@ export default function App() {
     setScreen(target)
 
     const opensEditor = target === 'basic' || target === 'resume' || target === 'career' ||
-      target === 'resumePreview' || target === 'careerPreview'
+      target === 'resumePreview' || target === 'careerPreview' || target === 'layout'
     if (opensEditor && directory && editingCommon && !commonProfileLoaded && !commonDirty) {
       const currentDirectory = directory
       void runOperation(async () => {
@@ -732,6 +750,7 @@ export default function App() {
 
   const resumeEditorProps = {
     profile: editingProfile,
+    blankLineEnabled: previewContent.resume.blankLineBetweenEducationAndEmployment ?? false,
     disabled: busy,
     onProfileChange: updateEditingProfile,
     document: editingCommon ? undefined : { application, onChange: editApplication },
@@ -783,9 +802,23 @@ export default function App() {
       )
       break
     case 'layout':
-      content = !editingCommon && hasApplication ? (
-        <CareerLayoutEditor application={application} disabled={busy} onChange={editApplication} />
-      ) : documentFiles.length > 0 || hasApplication ? (
+      content = hasEditingTarget ? (
+        <>
+          <p>レイアウトの設定対象：{targetLabel}</p>
+          <CareerLayoutEditor
+            layout={previewContent.layout}
+            careers={previewContent.careerHistory.careers}
+            historyRows={editingProfile.education.length + editingProfile.employment.length}
+            blankLineEnabled={resumeEditorProps.blankLineEnabled}
+            editingCommon={editingCommon}
+            disabled={busy}
+            onChange={(update) => {
+              if (editingCommon) editCommonDocument((current) => ({ ...current, layout: update(current.layout) }))
+              else editApplication((current) => ({ ...current, layout: update(current.layout) }))
+            }}
+          />
+        </>
+      ) : documentFiles.length > 0 ? (
         <p>「編集中の書類」で企業別書類を選ぶと、レイアウトを編集できます。</p>
       ) : homeGuide
       break
@@ -814,6 +847,7 @@ export default function App() {
             documentDate={previewContent.documentDate}
             content={previewContent.careerHistory}
             layout={previewContent.layout}
+            includeSelfPromotion={!editingCommon}
           />
         ) : (
           <ResumePreview
@@ -854,12 +888,20 @@ export default function App() {
                 {screen === 'career' && (editingCommon ? (
                   <CareerContentEditor
                     content={commonCareerHistory}
+                    order={getCareerSectionOrder(commonLayout, false)}
+                    columnWidths={commonLayout.skillColumnWidths}
                     disabled={busy}
-                    onChange={editCommonCareerHistory}
-                    onCareersChange={(update) => editCommonCareerHistory((current) => ({
+                    onChange={(update) => editCommonDocument((current) => ({
                       ...current,
-                      careers: update(current.careers),
+                      careerHistory: update(current.careerHistory),
                     }))}
+                    onCareersChange={(update, operation) => editCommonDocument((current) => {
+                      const careers = update(current.careerHistory.careers)
+                      return {
+                        careerHistory: { ...current.careerHistory, careers },
+                        layout: operation === 'remove' ? keepCareerPageBreaks(current.layout, careers) : current.layout,
+                      }
+                    })}
                   />
                 ) : (
                   <CareerEditor

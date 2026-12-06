@@ -5,7 +5,7 @@
   PersonalProfile,
 } from '../types/documents'
 import InputBase from '@mui/material/InputBase'
-import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   countResumeTextLines,
   RESUME_HISTORY_INPUT_ROWS,
@@ -17,11 +17,14 @@ import { CheckboxField } from './molecules/CheckboxField'
 import { DocumentMultilineField } from './molecules/DocumentMultilineField'
 import { DocumentNotice } from './molecules/DocumentNotice'
 import { LabeledTextField, type LabeledTextFieldType } from './molecules/LabeledTextField'
+import { RowMoveButtons } from './molecules/RowMoveButtons'
+import { EditableTable } from './molecules/EditableTable'
 import './ResumeEditor.css'
 
 type ResumeEditorProps = {
   profile: PersonalProfile
   disabled: boolean
+  blankLineEnabled: boolean
   section: 'resume' | 'basic'
   onProfileChange: (patch: Partial<PersonalProfile>) => void
   document?: {
@@ -165,7 +168,6 @@ function EntryEditor({
   notice,
   onChange,
 }: EntryEditorProps) {
-  const id = useId()
   const canAddEntry = entries.length < maxRows
 
   function insertEntry(index: number, source?: DatedEntry) {
@@ -223,111 +225,91 @@ function EntryEditor({
       </h3>
       {notice}
 
-      {entries.length === 0 && (
-        <div className="resume-entry-actions">
-          <RowActionButton
-            action="add"
-            rowLabel={title}
-            disabled={!canAddEntry}
-            onClick={() => insertEntry(0)}
-          />
-        </div>
-      )}
+      <EditableTable
+        label={title}
+        className="resume-entry-table"
+        rows={entries}
+        columns={[
+          {
+            key: 'year',
+            heading: '年（西暦）',
+            width: 'var(--resume-history-year-width)',
+            render: (entry, index) => (
+              <input
+                aria-label={`${title} ${index + 1}行目 年（西暦）`}
+                inputMode="numeric"
+                maxLength={4}
+                value={entry.year}
+                onChange={(event) => updateEntry(index, 'year', event.target.value)}
+              />
+            ),
+          },
+          {
+            key: 'month',
+            heading: '月',
+            width: 'var(--resume-history-month-width)',
+            render: (entry, index) => (
+              <input
+                aria-label={`${title} ${index + 1}行目 月`}
+                inputMode="numeric"
+                maxLength={2}
+                value={entry.month}
+                onChange={(event) => updateEntry(index, 'month', event.target.value)}
+              />
+            ),
+          },
+          {
+            key: 'description',
+            heading: '内容',
+            cellClassName: 'resume-entry-description',
+            render: (entry, index) => (
+              <InputBase
+                fullWidth
+                value={singleLineDescription(entry.description)}
+                onChange={(event) => updateEntry(index, 'description', event.target.value)}
+                slotProps={{
+                  input: {
+                    'aria-label': `${title} ${index + 1}行目 内容`,
+                    onPaste: (event) => {
+                      const pasted = event.clipboardData.getData('text/plain')
+                      const singleLine = singleLineDescription(pasted)
+                      if (pasted === singleLine) return
 
-      {entries.map((entry, index) => {
-        const rowLabel = `${title} ${index + 1}行目`
-
-        return (
-          <fieldset key={entry.id} className="resume-entry-row">
-            <legend>{rowLabel}</legend>
-
-            <div className="resume-entry-with-actions">
-              <div className="resume-entry-move-buttons">
-                <RowActionButton
-                  action="up"
-                  rowLabel={rowLabel}
-                  disabled={index === 0}
-                  onClick={() => moveEntry(index, -1)}
-                />
-                <RowActionButton
-                  action="down"
-                  rowLabel={rowLabel}
-                  disabled={index === entries.length - 1}
-                  onClick={() => moveEntry(index, 1)}
-                />
-              </div>
-
-              <div className="resume-entry-fields">
-                <label>
-                  年（西暦）
-                  <input
-                    inputMode="numeric"
-                    maxLength={4}
-                    value={entry.year}
-                    onChange={(event) => updateEntry(index, 'year', event.target.value)}
-                  />
-                </label>
-
-                <label>
-                  月
-                  <input
-                    inputMode="numeric"
-                    maxLength={2}
-                    value={entry.month}
-                    onChange={(event) => updateEntry(index, 'month', event.target.value)}
-                  />
-                </label>
-
-                <div className="resume-entry-description">
-                  <label htmlFor={`${id}-description-${index}`}>内容</label>
-                  <InputBase
-                    id={`${id}-description-${index}`}
-                    fullWidth
-                    value={singleLineDescription(entry.description)}
-                    onChange={(event) => updateEntry(index, 'description', event.target.value)}
-                    slotProps={{
-                      input: {
-                        onPaste: (event) => {
-                          const pasted = event.clipboardData.getData('text/plain')
-                          const singleLine = singleLineDescription(pasted)
-                          if (pasted === singleLine) return
-
-                          event.preventDefault()
-                          const input = event.currentTarget
-                          const start = input.selectionStart ?? input.value.length
-                          const end = input.selectionEnd ?? start
-                          input.setRangeText(singleLine, start, end, 'end')
-                          updateEntry(index, 'description', input.value)
-                        },
-                      },
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div className="resume-entry-actions">
-                <RowActionButton
-                  action="add"
-                  rowLabel={`${rowLabel}の下`}
-                  disabled={!canAddEntry}
-                  onClick={() => insertEntry(index + 1)}
-                />
-                <RowActionButton
-                  action="duplicate"
-                  rowLabel={rowLabel}
-                  disabled={!canAddEntry}
-                  onClick={() => insertEntry(index + 1, entry)}
-                />
-                <RowActionButton
-                  action="delete"
-                  rowLabel={rowLabel}
-                  onClick={() => removeEntry(index)}
-                />
-              </div>
-            </div>
-          </fieldset>
-        )
-      })}
+                      event.preventDefault()
+                      const input = event.currentTarget
+                      const start = input.selectionStart ?? input.value.length
+                      const end = input.selectionEnd ?? start
+                      input.setRangeText(singleLine, start, end, 'end')
+                      updateEntry(index, 'description', input.value)
+                    },
+                  },
+                }}
+              />
+            ),
+          },
+        ]}
+        actions={{
+          move: (_, index) => (
+            <RowMoveButtons
+              rowLabel={`${title} ${index + 1}行目`}
+              index={index}
+              total={entries.length}
+              onMove={(direction) => moveEntry(index, direction)}
+            />
+          ),
+          edit: (entry, index) => {
+            const rowLabel = `${title} ${index + 1}行目`
+            return (
+              <>
+                <RowActionButton action="add" rowLabel={`${rowLabel}の下`} disabled={!canAddEntry} onClick={() => insertEntry(index + 1)} />
+                <RowActionButton action="duplicate" rowLabel={rowLabel} disabled={!canAddEntry} onClick={() => insertEntry(index + 1, entry)} />
+                <RowActionButton action="delete" rowLabel={rowLabel} onClick={() => removeEntry(index)} />
+              </>
+            )
+          },
+          addFirst: <RowActionButton action="add" rowLabel={title} disabled={!canAddEntry} onClick={() => insertEntry(0)} />,
+        }}
+      />
     </section>
   )
 }
@@ -335,12 +317,11 @@ function EntryEditor({
 export default function ResumeEditor({
   profile,
   disabled,
+  blankLineEnabled,
   section,
   onProfileChange,
   document,
 }: ResumeEditorProps) {
-  const blankLineEnabled = document?.application.layout.blankLineBetweenEducationAndEmployment
-    ?? document?.application.resume.blankLineBetweenEducationAndEmployment ?? false
   const blankLineCount = blankLineEnabled ? 1 : 0
   const historyRowLimit = RESUME_HISTORY_INPUT_ROWS
   const historyCount = profile.education.length + profile.employment.length + blankLineCount
