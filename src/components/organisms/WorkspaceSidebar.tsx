@@ -1,10 +1,13 @@
+/**
+ * @file アプリの画面遷移を担当するサイドバーと、プレビュー・設定の開閉メニューを定義する。
+ */
 import { useState, type ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemButton from '@mui/material/ListItemButton'
 
-export type WorkspaceScreen = 'home' | 'basic' | 'resume' | 'career' | 'resumePreview' | 'careerPreview' | 'layout' | 'documents'
+export type WorkspaceScreen = 'home' | 'basic' | 'resume' | 'career' | 'resumePreview' | 'careerPreview' | 'layout' | 'documents' | 'selection'
 
 type Props = {
   screen: WorkspaceScreen
@@ -12,6 +15,7 @@ type Props = {
   onNavigate: (screen: WorkspaceScreen) => void
 }
 
+/** 子項目の表示を切り替える親ボタンと、対応する子項目の一覧を表示する。 */
 function SidebarGroup({
   title, id, open, busy, onToggle, children,
 }: {
@@ -40,11 +44,13 @@ function SidebarGroup({
   )
 }
 
+/** 現在の画面を示し、画面遷移とメニューの開閉を個別に扱う。 */
 export function WorkspaceSidebar({ screen, busy, onNavigate }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
+  /** 1画面分のナビゲーションボタンを作り、遷移時にモバイルメニューを閉じる。 */
   function item(target: WorkspaceScreen, title: string) {
     return (
       <ListItem disablePadding>
@@ -87,6 +93,7 @@ export function WorkspaceSidebar({ screen, busy, onNavigate }: Props) {
           {item('basic', '基本情報')}
           {item('resume', '履歴書')}
           {item('career', '職務経歴書')}
+          {item('selection', '応募状況')}
           <SidebarGroup title="プレビュー" id="workspace-preview-links" open={previewOpen} busy={busy} onToggle={() => setPreviewOpen((open) => !open)}>
             {item('resumePreview', '履歴書プレビュー')}
             {item('careerPreview', '職務経歴書プレビュー')}

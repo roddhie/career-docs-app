@@ -1,3 +1,6 @@
+/**
+ * @file 共通プロフィール、企業別書類、帳票のレイアウトに共通する型を定義する。
+ */
 // 履歴書に記載する年月付きの1行。
 // 年・月は空欄や編集中の入力も扱えるように文字列で保持する。
 export type DatedEntry = {
@@ -125,6 +128,8 @@ export type ProfileFile = {
 export type ApplicationDocument = {
   schemaVersion: 1
   id: string
+  // 旧形式では未設定。既存書類の保存や上書きで保持する。
+  applicationCaseId?: string
   companyName: string
   jobTitle: string
   createdAt: string
