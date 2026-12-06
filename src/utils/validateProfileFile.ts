@@ -1,5 +1,5 @@
 import type { ProfileFile } from '../types/documents'
-import { isCareerList, isPersonalProfile } from './validateApplication'
+import { isCareerList, isPersonalProfile, isSkillList } from './validateApplication'
 
 export function isProfileFile(value: unknown): value is ProfileFile {
   if (
@@ -17,6 +17,8 @@ export function isProfileFile(value: unknown): value is ProfileFile {
     typeof value.updatedAt === 'string' &&
     'profile' in value &&
     isPersonalProfile(value.profile) &&
-    (!('careers' in value) || isCareerList(value.careers))
+    (!('careers' in value) || isCareerList(value.careers)) &&
+    (!('summary' in value) || typeof value.summary === 'string') &&
+    (!('skills' in value) || isSkillList(value.skills))
   )
 }

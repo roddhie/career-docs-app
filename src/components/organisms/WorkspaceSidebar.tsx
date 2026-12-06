@@ -1,0 +1,98 @@
+import { useState, type ReactNode } from 'react'
+import Button from '@mui/material/Button'
+import List from '@mui/material/List'
+import ListItem from '@mui/material/ListItem'
+import ListItemButton from '@mui/material/ListItemButton'
+
+export type WorkspaceScreen = 'home' | 'basic' | 'resume' | 'career' | 'resumePreview' | 'careerPreview' | 'layout' | 'documents'
+
+type Props = {
+  screen: WorkspaceScreen
+  busy: boolean
+  onNavigate: (screen: WorkspaceScreen) => void
+}
+
+function SidebarGroup({
+  title, id, open, busy, onToggle, children,
+}: {
+  title: string
+  id: string
+  open: boolean
+  busy: boolean
+  onToggle: () => void
+  children: ReactNode
+}) {
+  return (
+    <ListItem disablePadding className="workspace-nav-group">
+      <ListItemButton
+        component="button"
+        type="button"
+        disabled={busy}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={onToggle}
+      >
+        {title}
+        <span className="workspace-nav-chevron" aria-hidden="true" />
+      </ListItemButton>
+      <List id={id} className="workspace-nav-children" disablePadding hidden={!open}>{children}</List>
+    </ListItem>
+  )
+}
+
+export function WorkspaceSidebar({ screen, busy, onNavigate }: Props) {
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
+
+  function item(target: WorkspaceScreen, title: string) {
+    return (
+      <ListItem disablePadding>
+        <ListItemButton
+          component="button"
+          type="button"
+          disabled={busy}
+          selected={screen === target}
+          aria-current={screen === target ? 'page' : undefined}
+          onClick={() => {
+            if (screen !== target) setMobileOpen(false)
+            onNavigate(target)
+          }}
+        >
+          {title}
+        </ListItemButton>
+      </ListItem>
+    )
+  }
+
+  return (
+    <aside className="workspace-sidebar">
+      <div className="workspace-sidebar-header">
+        <span>キャリア書類</span>
+        <Button
+          className="workspace-menu-toggle"
+          variant="outlined"
+          type="button"
+          aria-expanded={mobileOpen}
+          aria-controls="workspace-navigation"
+          onClick={() => setMobileOpen((open) => !open)}
+        >
+          メニュー
+        </Button>
+      </div>
+      <nav id="workspace-navigation" aria-label="画面の移動" data-mobile-open={mobileOpen}>
+        <List disablePadding>
+          {item('home', 'Home')}
+          {item('documents', '書類管理')}
+          {item('basic', '基本情報')}
+          {item('resume', '履歴書')}
+          {item('career', '職務経歴書')}
+          <SidebarGroup title="プレビュー" id="workspace-preview-links" open={previewOpen} busy={busy} onToggle={() => setPreviewOpen((open) => !open)}>
+            {item('resumePreview', '履歴書プレビュー')}
+            {item('careerPreview', '職務経歴書プレビュー')}
+          </SidebarGroup>
+          {item('layout', 'レイアウト設定')}
+        </List>
+      </nav>
+    </aside>
+  )
+}

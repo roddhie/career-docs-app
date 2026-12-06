@@ -123,21 +123,3 @@
 .resume-entry-description .MuiInputBase-input:focus-visible {
   outline: 2px solid #1d4ed8;
 }
-
-.resume-history-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-}
-
-.resume-history-gap-toggle svg {
-  inline-size: 18px;
-  block-size: 18px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}

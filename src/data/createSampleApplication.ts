@@ -1,6 +1,7 @@
 import type { ApplicationDocument } from '../types/documents'
 import { sampleCareer } from './sampleCareer'
 import { sampleProfile, sampleResume } from './sampleResume'
+import { createDocumentLayout } from './documentLayout'
 
 export function createSampleApplication(): ApplicationDocument {
   const now = new Date()
@@ -23,20 +24,6 @@ export function createSampleApplication(): ApplicationDocument {
     profile: structuredClone(sampleProfile),
     resume: structuredClone(sampleResume),
     careerHistory: structuredClone(sampleCareer),
-    layout: {
-      resumeTemplate: 'mhlw-a4',
-      resumeTemplateVersion: 1,
-      careerTemplate: 'standard-a4',
-      careerTemplateVersion: 1,
-      careerSectionOrder: [
-        'summary',
-        'skills',
-        'careers',
-        'selfPromotion',
-      ],
-      pageBreakBeforeSectionIds: [],
-      pageBreakBeforeCareerIds: [],
-      pageBreakBeforeProjectIds: [],
-    },
+    layout: createDocumentLayout(),
   }
 }

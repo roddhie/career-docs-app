@@ -1,5 +1,7 @@
 import Button from '@mui/material/Button'
+import type { ReactNode } from 'react'
 import SkillsTable from './SkillsTable'
+import { defaultCareerSectionOrder } from '../data/documentLayout'
 import { CheckboxField } from './molecules/CheckboxField'
 import { DocumentMultilineField } from './molecules/DocumentMultilineField'
 import { LabeledTextField } from './molecules/LabeledTextField'
@@ -7,6 +9,8 @@ import type {
   ApplicationDocument,
   CareerEntry,
   CareerHistoryContent,
+  CareerSectionId,
+  SkillColumnWidths,
   ProjectEntry,
   SkillEntry,
 } from '../types/documents'
@@ -495,25 +499,21 @@ export function CareerEntriesEditor({ careers, disabled, onChange, onImport }: C
   )
 }
 
-export function CareerEditor({
-  application,
-  disabled,
-  onChange,
-  onImport,
-}: Props) {
-  const content = application.careerHistory
+type CareerContentEditorProps = {
+  content: CareerHistoryContent
+  disabled: boolean
+  order?: readonly CareerSectionId[]
+  columnWidths?: SkillColumnWidths
+  onImport?: Props['onImport']
+  onChange: (update: (current: CareerHistoryContent) => CareerHistoryContent) => void
+  onCareersChange: CareerEntriesEditorProps['onChange']
+}
 
-  function updateContent(
-    update: (
-      current: CareerHistoryContent,
-    ) => CareerHistoryContent,
-  ) {
-    onChange((current) => ({
-      ...current,
-      careerHistory: update(current.careerHistory),
-    }))
-  }
+const profileSectionOrder = defaultCareerSectionOrder.filter((section) => section !== 'selfPromotion')
 
+export function CareerContentEditor({
+  content, disabled, order = profileSectionOrder, columnWidths, onImport, onChange: updateContent, onCareersChange,
+}: CareerContentEditorProps) {
   function updateSkill(
     skillId: string,
     patch: Partial<SkillEntry>,
@@ -547,6 +547,60 @@ export function CareerEditor({
     }))
   }
 
+  const sections: Record<CareerSectionId, ReactNode> = {
+    summary: (
+      <DocumentMultilineField
+        label="職務要約"
+        value={content.summary}
+        onChange={(summary) => updateContent((current) => ({ ...current, summary }))}
+      />
+    ),
+    skills: (
+      <>
+        <h3>技術・スキル</h3>
+        <div className="skills-editor" role="region" aria-label="技術・スキルの編集表">
+          <SkillsTable
+            skills={content.skills}
+            columnWidths={columnWidths}
+            editing={{
+              onChange: updateSkill,
+              onMove: (skillId, direction) =>
+                updateContent((current) => ({
+                  ...current,
+                  skills: moveItem(current.skills, current.skills.findIndex((skill) => skill.id === skillId), direction),
+                })),
+              onRemove: removeSkill,
+              onAdd: addSkill,
+            }}
+          />
+        </div>
+      </>
+    ),
+    careers: (
+      <CareerEntriesEditor careers={content.careers} disabled={disabled} onChange={onCareersChange} onImport={onImport} />
+    ),
+    selfPromotion: (
+      <DocumentMultilineField
+        label="自己PR"
+        value={content.selfPromotion}
+        onChange={(selfPromotion) => updateContent((current) => ({ ...current, selfPromotion }))}
+      />
+    ),
+  }
+
+  return (
+    <fieldset className="document-editor career-editor" disabled={disabled}>
+      <legend>職務経歴書の編集</legend>
+      {order.map((section) => (
+        <section className="career-editor-section" key={section} data-career-section={section}>
+          {sections[section]}
+        </section>
+      ))}
+    </fieldset>
+  )
+}
+
+export function CareerEditor({ application, disabled, onChange, onImport }: Props) {
   const updateCareers: CareerEntriesEditorProps['onChange'] = (update, removed) => {
     onChange((current) => {
       const careers = current.careerHistory.careers
@@ -576,68 +630,15 @@ export function CareerEditor({
   }
 
   return (
-    <fieldset className="document-editor career-editor" disabled={disabled}>
-      <legend>職務経歴書の編集</legend>
-
-      <DocumentMultilineField
-        label="職務要約"
-        value={content.summary}
-        onChange={(summary) =>
-          updateContent((current) => ({
-            ...current,
-            summary,
-          }))
-        }
-      />
-
-      <section className="entry-editor">
-        <h3>技術・スキル</h3>
-
-        <p>
-          見出しの境界をドラッグすると、プレビューとPDFの列幅も変わります。
-          狭い画面ではページを横にスクロールして、右端の列と操作ボタンを表示できます。
-        </p>
-        <div className="skills-editor" role="region" aria-label="技術・スキルの編集表">
-          <SkillsTable
-            key={application.id}
-            skills={content.skills}
-            columnWidths={application.layout.skillColumnWidths}
-            editing={{
-              onColumnWidthsChange: (skillColumnWidths) =>
-                onChange((current) => ({
-                  ...current,
-                  layout: { ...current.layout, skillColumnWidths },
-                })),
-              onChange: updateSkill,
-              onMove: (skillId, direction) =>
-                updateContent((current) => ({
-                  ...current,
-                  skills: moveItem(
-                    current.skills,
-                    current.skills.findIndex((skill) => skill.id === skillId),
-                    direction,
-                  ),
-                })),
-              onRemove: removeSkill,
-              onAdd: addSkill,
-            }}
-          />
-        </div>
-
-      </section>
-
-      <CareerEntriesEditor careers={content.careers} disabled={disabled} onChange={updateCareers} onImport={onImport} />
-
-      <DocumentMultilineField
-        label="自己PR"
-        value={content.selfPromotion}
-        onChange={(selfPromotion) =>
-          updateContent((current) => ({
-            ...current,
-            selfPromotion,
-          }))
-        }
-      />
-    </fieldset>
+    <CareerContentEditor
+      key={application.id}
+      content={application.careerHistory}
+      disabled={disabled}
+      order={application.layout.careerSectionOrder ?? defaultCareerSectionOrder}
+      columnWidths={application.layout.skillColumnWidths}
+      onImport={onImport}
+      onChange={(update) => onChange((current) => ({ ...current, careerHistory: update(current.careerHistory) }))}
+      onCareersChange={updateCareers}
+    />
   )
 }

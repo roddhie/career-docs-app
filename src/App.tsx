@@ -1,32 +1,38 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import Button from '@mui/material/Button'
 import type {
   ApplicationDocument,
   CareerEntry,
+  CareerHistoryContent,
   PersonalProfile,
+  ProfileCareerHistory,
   ProfileFile,
 } from './types/documents'
-import { createSampleApplication } from './data/createSampleApplication'
 import { isApplicationDocument } from './utils/validateApplication'
 import CareerPreview from './components/CareerPreview'
 import { CareerLayoutEditor } from './components/CareerLayoutEditor'
 import ResumePreview from './components/ResumePreview'
 import ResumeEditor from './components/ResumeEditor'
-import { CareerEditor, CareerEntriesEditor, type CareerImportRequest } from './components/CareerEditor'
+import { CareerEditor, CareerContentEditor, type CareerImportRequest } from './components/CareerEditor'
 import { createApplicationFromProfile, getProfileDocumentContent } from './data/createApplicationFromProfile'
+import { getResumeContent } from './data/documentLayout'
 import { isProfileFile } from './utils/validateProfileFile'
-import { checkDocument, type DocumentCheckResult } from './utils/checkDocument'
+import { checkDocument } from './utils/checkDocument'
 import { checkResumeLayout } from './utils/resumeLayout'
 import { savePhoto, loadPhoto } from './utils/photoStorage'
 import { useResumePhoto } from './hooks/useResumePhoto'
 import { useWorkspace } from './hooks/useWorkspace'
-import { listDocumentFiles } from './utils/workspaceStorage'
+import { listDocumentFiles, type DocumentFileItem } from './utils/workspaceStorage'
 import { DocumentManagementPanel } from './components/organisms/DocumentManagementPanel'
-import { CommonProfilePanel } from './components/organisms/CommonProfilePanel'
 import { CreateApplicationDialog } from './components/organisms/CreateApplicationDialog'
+import { EditingTargetPicker } from './components/organisms/EditingTargetPicker'
 import { ImportFromProfileDialog } from './components/organisms/ImportFromProfileDialog'
+import { OverwriteDocumentDialog } from './components/organisms/OverwriteDocumentDialog'
 import { ResumePhotoPanel } from './components/organisms/ResumePhotoPanel'
-import { PreviewControls, type PreviewType } from './components/organisms/PreviewControls'
-import type { EditorTab } from './components/molecules/EditorTabs'
+import { PreviewControls } from './components/organisms/PreviewControls'
+import type { WorkspaceScreen } from './components/organisms/WorkspaceSidebar'
+import { WorkspaceHome } from './components/organisms/WorkspaceHome'
+import { UnsavedChangesDialog } from './components/organisms/UnsavedChangesDialog'
 import { DocumentWorkspaceTemplate } from './components/templates/DocumentWorkspaceTemplate'
 
 function getErrorMessage(error: unknown): string {
@@ -68,8 +74,7 @@ function emptyCommonProfile(): PersonalProfile {
   }
 }
 
-async function writeJson(directory: FileSystemDirectoryHandle, fileName: string, data: object) {
-  const handle = await directory.getFileHandle(fileName, { create: true })
+async function writeJson(handle: FileSystemFileHandle, data: object) {
   const writable = await handle.createWritable()
 
   try {
@@ -85,14 +90,18 @@ async function writeJson(directory: FileSystemDirectoryHandle, fileName: string,
   }
 }
 
-async function readCommonProfile(directory: FileSystemDirectoryHandle): Promise<ProfileFile | null> {
-  let handle: FileSystemFileHandle
+async function findFile(directory: FileSystemDirectoryHandle, fileName: string) {
   try {
-    handle = await directory.getFileHandle('profile.json')
+    return await directory.getFileHandle(fileName)
   } catch (error) {
     if (error instanceof DOMException && error.name === 'NotFoundError') return null
     throw error
   }
+}
+
+async function readCommonProfile(directory: FileSystemDirectoryHandle): Promise<ProfileFile | null> {
+  const handle = await findFile(directory, 'profile.json')
+  if (!handle) return null
 
   const file = await handle.getFile()
   const data: unknown = JSON.parse(await file.text())
@@ -102,14 +111,38 @@ async function readCommonProfile(directory: FileSystemDirectoryHandle): Promise<
   return data
 }
 
+async function readApplication(handle: FileSystemFileHandle): Promise<ApplicationDocument> {
+  const file = await handle.getFile()
+  const data: unknown = JSON.parse(await file.text())
+  if (!isApplicationDocument(data)) {
+    throw new Error('対応していない書類データです。入力内容は保持しています。')
+  }
+  return data
+}
+
+function makeProfileFile(profile: PersonalProfile, { careers, summary, skills }: ProfileCareerHistory): ProfileFile {
+  return { schemaVersion: 1, updatedAt: new Date().toISOString(), profile, careers, summary, skills }
+}
+
+type EditorAction =
+  | { kind: 'profile'; screen?: WorkspaceScreen }
+  | { kind: 'document'; fileName: string; screen?: WorkspaceScreen }
+  | { kind: 'create' }
+  | { kind: 'duplicate'; document: ApplicationDocument }
+
 export default function App() {
-  const [application, setApplication] =  useState<ApplicationDocument>(createSampleApplication)
-  const [editingCommon, setEditingCommon] = useState(false)
+  const [application, setApplication] = useState(() => createApplicationFromProfile(emptyCommonProfile(), ''))
+  const [hasApplication, setHasApplication] = useState(false)
+  const [editingCommon, setEditingCommon] = useState(true)
   const [commonProfile, setCommonProfile] = useState(emptyCommonProfile)
-  const [commonCareers, setCommonCareers] = useState<CareerEntry[]>([])
+  const [commonCareerHistory, setCommonCareerHistory] = useState<CareerHistoryContent>({
+    summary: '', skills: [], careers: [], selfPromotion: '',
+  })
   const [commonDirty, setCommonDirty] = useState(false)
   const [commonProfileLoaded, setCommonProfileLoaded] = useState(false)
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
+  const [pendingEditorAction, setPendingEditorAction] = useState<EditorAction | null>(null)
+  const [overwriteDestinations, setOverwriteDestinations] = useState<DocumentFileItem[] | null>(null)
   const [profileImport, setProfileImport] = useState<{
     request: CareerImportRequest
     careers: CareerEntry[]
@@ -118,9 +151,8 @@ export default function App() {
   const { supported, connection, directory, selectWorkspace, reconnectWorkspace, updateDocumentFiles } = useWorkspace()
   const documentFiles = connection.status === 'connected' ? connection.files : []
 
-  const [previewType, setPreviewType] = useState<PreviewType>('career')
-
-  const [activeTab, setActiveTab] = useState<EditorTab>('basic')
+  const [screen, setScreen] = useState<WorkspaceScreen>('home')
+  const previewType = screen === 'resumePreview' ? 'resume' : screen === 'careerPreview' ? 'career' : null
 
   // 現在編集中の書類の保存先。複製直後は未保存なのでnull。
   const [currentFileName, setCurrentFileName] = useState<string | null>(null)
@@ -131,10 +163,10 @@ export default function App() {
 
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [dirty, setDirty] = useState(true)
+  const [dirty, setDirty] = useState(false)
   const operationRunning = useRef(false)
 
-  const editingProfile = editingCommon ? commonProfile : application.profile
+  const editingProfile = editingCommon || !hasApplication ? commonProfile : application.profile
   const { photoUrl, photoError, photoLoading } = useResumePhoto(directory, editingProfile.photoPath)
   const hasPhotoPath = Boolean(editingProfile.photoPath)
   const previewPhotoIssue = previewType === 'resume' && hasPhotoPath && !photoUrl
@@ -156,7 +188,7 @@ export default function App() {
     }
   }, [dirty, commonDirty])
 
-  async function runOperation(operation: () => Promise<void>) {
+  async function runOperation(operation: () => Promise<unknown>) {
     if (operationRunning.current) return
 
     operationRunning.current = true
@@ -178,13 +210,9 @@ export default function App() {
     )) return false
 
     setSelectedFileName('')
-    setCurrentFileName(null)
-    setApplication(createSampleApplication())
-    setDirty(true)
-    setCommonProfile(emptyCommonProfile())
-    setCommonCareers([])
-    setCommonDirty(false)
-    setCommonProfileLoaded(false)
+    resetApplication()
+    setEditingCommon(true)
+    resetCommonProfile()
     setCreateDialogOpen(false)
     setProfileImport(null)
     return true
@@ -210,8 +238,8 @@ export default function App() {
     setMessage('書類一覧を更新しました。入力内容は変更していません。')
   }
 
-  async function saveApplication() {
-    if (!directory) return
+  async function saveApplication(confirmOverwrite = true) {
+    if (!directory || !hasApplication) return false
 
     if (application.profile.photoPath) {
       await loadPhoto(directory, application.profile.photoPath)
@@ -226,28 +254,16 @@ export default function App() {
     const targetFileName =
       currentFileName ?? `application-${documentId}.json`
 
-    let exists = false
-
-    try {
-      await directory.getFileHandle(targetFileName)
-      exists = true
-    } catch (error) {
-      if (
-        !(error instanceof DOMException &&
-          error.name === 'NotFoundError')
-      ) {
-        throw error
-      }
-    }
+    const existingHandle = await findFile(directory, targetFileName)
 
     if (
-      exists &&
+      existingHandle && (confirmOverwrite || targetFileName !== currentFileName) &&
       !window.confirm(
         `${targetFileName}を現在の内容で上書きしますか？`,
       )
     ) {
       setMessage('保存をキャンセルしました。')
-      return
+      return false
     }
 
     const savedApplication: ApplicationDocument = {
@@ -256,7 +272,8 @@ export default function App() {
       updatedAt: new Date().toISOString(),
     }
 
-    await writeJson(directory, targetFileName, savedApplication)
+    const handle = existingHandle ?? await directory.getFileHandle(targetFileName, { create: true })
+    await writeJson(handle, savedApplication)
 
     setApplication(savedApplication)
     setCurrentFileName(targetFileName)
@@ -275,6 +292,57 @@ export default function App() {
           '一覧の取得に失敗したため「一覧を更新」を押してください。',
       )
     }
+    return true
+  }
+
+  async function chooseOverwriteDestination() {
+    if (!directory || !hasApplication) return
+
+    const [profile, files] = await Promise.all([
+      findFile(directory, 'profile.json'),
+      listDocumentFiles(directory),
+    ])
+    setOverwriteDestinations([
+      ...(profile ? [{ fileName: 'profile.json', label: '共通プロフィール ／ profile.json' }] : []),
+      ...files.filter((item) => item.fileName !== currentFileName),
+    ])
+  }
+
+  async function overwriteOtherFile(fileName: string) {
+    if (!directory || !hasApplication || fileName === currentFileName) return
+
+    const handle = await directory.getFileHandle(fileName)
+    if (application.profile.photoPath) {
+      await loadPhoto(directory, application.profile.photoPath)
+    }
+
+    if (fileName === 'profile.json') {
+      const profileFile = makeProfileFile(application.profile, application.careerHistory)
+      await writeJson(handle, profileFile)
+      if (!commonDirty) applyCommonProfile(structuredClone(profileFile))
+      setMessage('共通プロフィールを上書き保存しました。')
+      return
+    }
+
+    const destination = await readApplication(handle)
+    await writeJson(handle, {
+      ...destination,
+      updatedAt: new Date().toISOString(),
+      jobTitle: application.jobTitle,
+      documentDate: application.documentDate,
+      profile: application.profile,
+      resume: application.resume,
+      careerHistory: application.careerHistory,
+      layout: application.layout,
+    } satisfies ApplicationDocument)
+
+    try {
+      const files = await listDocumentFiles(directory)
+      updateDocumentFiles(() => files)
+      setMessage(`${destination.companyName || '企業名未入力'}の書類（${fileName}）を上書き保存しました。`)
+    } catch {
+      setMessage(`${fileName}は上書き保存済みです。「一覧を更新」で書類一覧を読み直してください。`)
+    }
   }
 
   async function selectPhoto(file: File) {
@@ -284,35 +352,6 @@ export default function App() {
 
     const photoPath = await savePhoto(directory, file)
     updateEditingProfile({ photoPath })
-  }
-
-  async function loadApplication() {
-    if (!directory || !selectedFileName) return
-
-    if (
-      dirty &&
-      !window.confirm(
-        '未保存の入力内容を破棄して、選択した書類を読み込みますか？',
-      )
-    ) {
-      setMessage('読込をキャンセルしました。')
-      return
-    }
-
-    const handle = await directory.getFileHandle(selectedFileName)
-    const file = await handle.getFile()
-    const data: unknown = JSON.parse(await file.text())
-
-    if (!isApplicationDocument(data)) {
-      throw new Error(
-        '対応していない書類データです。入力内容は保持しています。',
-      )
-    }
-
-    setApplication(data)
-    setCurrentFileName(selectedFileName)
-    setDirty(false)
-    setMessage(`${selectedFileName}を読み込みました。`)
   }
 
   async function deleteSelectedApplication() {
@@ -325,7 +364,7 @@ export default function App() {
 
     const deletingCurrent = selectedFileName === currentFileName
     const editorNotice = deletingCurrent
-      ? '\n削除後はサンプルの書類を表示します。' + (dirty ? '未保存の入力内容も破棄されます。' : '')
+      ? '\n編集中の書類を閉じます。' + (dirty ? '未保存の入力内容も破棄されます。' : '')
       : ''
     if (
       !window.confirm(
@@ -344,11 +383,8 @@ export default function App() {
     )
     setSelectedFileName('')
     if (deletingCurrent) {
-      setCurrentFileName(null)
-      setApplication(createSampleApplication())
-      setDirty(true)
-      setActiveTab('basic')
-      setPreviewType('career')
+      resetApplication()
+      setEditingCommon(true)
     }
     setMessage(`${selectedFile.fileName}を削除しました。`)
   }
@@ -376,18 +412,7 @@ export default function App() {
   }
 
   function duplicateApplication() {
-    if (operationRunning.current) return
-
-    if (
-      dirty &&
-      !window.confirm(
-        '現在の入力内容を複製します。' +
-          '元の書類への未保存の変更は、元ファイルには保存されません。' +
-          '続けますか？',
-      )
-    ) {
-      return
-    }
+    if (operationRunning.current || !hasApplication) return
 
     const companyName = window.prompt('複製先の応募企業名を入力してください。')
 
@@ -416,111 +441,103 @@ export default function App() {
       status: 'draft',
     }
 
-    setApplication(duplicated)
+    requestEditorAction({ kind: 'duplicate', document: duplicated })
+  }
+
+  function openApplicationDraft(document: ApplicationDocument, notice: string) {
+    setApplication(document)
+    setHasApplication(true)
     setCurrentFileName(null)
     setSelectedFileName('')
     setDirty(true)
-    setActiveTab('basic')
+    setEditingCommon(false)
+    setScreen('basic')
 
-    setMessage(
-      '別企業用に複製しました。内容を確認して保存してください。' +
-        '志望動機など、元の企業向けの文章もコピーされています。',
-    )
+    setMessage(notice)
   }
 
 
-  async function saveCommonProfile() {
-    if (!directory || !editingCommon) return
+  async function saveCommonProfile(confirmOverwrite = true) {
+    if (!directory || !editingCommon) return false
 
     if (commonProfile.photoPath) {
       await loadPhoto(directory, commonProfile.photoPath)
     }
 
-    try {
-      await directory.getFileHandle('profile.json')
-      if (!window.confirm('profile.jsonを現在の共通プロフィールで上書きしますか？')) {
-        setMessage('共通プロフィールの保存をキャンセルしました。')
-        return
-      }
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === 'NotFoundError')) throw error
+    const existingHandle = await findFile(directory, 'profile.json')
+    if (existingHandle && confirmOverwrite && !window.confirm('profile.jsonを現在の共通プロフィールで上書きしますか？')) {
+      setMessage('共通プロフィールの保存をキャンセルしました。')
+      return false
     }
 
-    const profileFile: ProfileFile = {
-      schemaVersion: 1,
-      updatedAt: new Date().toISOString(),
-      profile: commonProfile,
-      careers: commonCareers,
-    }
-    await writeJson(directory, 'profile.json', profileFile)
+    const handle = existingHandle ?? await directory.getFileHandle('profile.json', { create: true })
+    await writeJson(handle, makeProfileFile(commonProfile, commonCareerHistory))
     setCommonProfileLoaded(true)
     setCommonDirty(false)
     setMessage('共通プロフィールをprofile.jsonに保存しました。')
+    return true
   }
 
-  async function loadCommonProfile() {
-    if (!directory) return
+  function resetApplication() {
+    setCurrentFileName(null)
+    setApplication(createApplicationFromProfile(emptyCommonProfile(), ''))
+    setHasApplication(false)
+    setDirty(false)
+  }
 
-    const data = await readCommonProfile(directory)
-    if (!data) {
-      throw new Error('profile.jsonがありません。入力した内容は「共通プロフィールを保存」で登録できます。')
-    }
+  function resetCommonProfile() {
+    setCommonProfile(emptyCommonProfile())
+    setCommonCareerHistory({ summary: '', skills: [], careers: [], selfPromotion: '' })
+    setCommonDirty(false)
+    setCommonProfileLoaded(false)
+  }
 
-    if (commonDirty && !window.confirm('共通プロフィールの未保存の入力内容を破棄して読み込みますか？')) {
-      setMessage('共通プロフィールの読み込みをキャンセルしました。')
-      return
-    }
-
+  function applyCommonProfile(data: ProfileFile) {
     setCommonProfile(data.profile)
-    setCommonCareers(data.careers ?? [])
+    setCommonCareerHistory({
+      careers: data.careers ?? [],
+      summary: data.summary ?? '',
+      skills: data.skills ?? [],
+      selfPromotion: '',
+    })
     setCommonProfileLoaded(true)
     setCommonDirty(false)
-    setMessage('共通プロフィールをprofile.jsonから読み込みました。')
   }
 
-  function editCommonCareers(update: (careers: CareerEntry[]) => CareerEntry[]) {
-    setCommonCareers(update)
+  function editCommonCareerHistory(update: (current: CareerHistoryContent) => CareerHistoryContent) {
+    setCommonCareerHistory(update)
     setCommonDirty(true)
     setMessage('共通プロフィールを変更しました。保存してください。')
   }
 
   function createFromCommonProfile(companyName: string, careers: CareerEntry[]) {
-    if (
-      dirty &&
-      !window.confirm(
-        '企業別書類の未保存の入力内容を破棄して、新しい書類を作成しますか？' +
-          '残したい内容がある場合は、キャンセルして先に書類を保存してください。',
-      )
-    ) {
-      return
-    }
-
-    setApplication(createApplicationFromProfile(commonProfile, companyName, careers))
-    setCurrentFileName(null)
-    setSelectedFileName('')
-    setDirty(true)
-    setEditingCommon(false)
+    const { summary, skills } = commonCareerHistory
+    openApplicationDraft(
+      createApplicationFromProfile(commonProfile, companyName, { summary, skills, careers }),
+      '共通プロフィールから新しい書類を作成しました。内容を確認して保存してください。',
+    )
     setCreateDialogOpen(false)
-    setActiveTab('basic')
-    setMessage('共通プロフィールから新しい書類を作成しました。内容を確認して保存してください。')
   }
 
   async function openProfileImport(request: CareerImportRequest) {
     const careers = directory && !commonDirty && !commonProfileLoaded
       ? (await readCommonProfile(directory))?.careers ?? []
-      : commonCareers
+      : commonCareerHistory.careers
     setProfileImport({ request, careers })
   }
 
   const previewContent = useMemo(
-    () => editingCommon ? getProfileDocumentContent(commonProfile, commonCareers) : application,
-    [editingCommon, commonProfile, commonCareers, application],
+    () => editingCommon ? getProfileDocumentContent(commonProfile, commonCareerHistory) : {
+      ...application,
+      resume: getResumeContent(application),
+    },
+    [editingCommon, commonProfile, commonCareerHistory, application],
   )
   const resumePreviewRef = useRef<HTMLElement>(null)
   const [resumeLayoutErrors, setResumeLayoutErrors] = useState<string[]>([])
 
   useEffect(() => {
-    if (activeTab !== 'preview' || previewType !== 'resume') return
+    if (previewType !== 'resume' || (!editingCommon && !hasApplication)) return
 
     let cancelled = false
     void document.fonts.ready.then(() => {
@@ -529,18 +546,19 @@ export default function App() {
       }
     })
     return () => { cancelled = true }
-  }, [activeTab, previewType, previewContent, photoUrl])
+  }, [previewType, editingCommon, hasApplication, previewContent, photoUrl])
 
-  const documentCheck = checkDocument(previewContent, previewType)
-  if (previewType === 'resume') documentCheck.errors.push(...resumeLayoutErrors)
+  const documentCheck = previewType ? checkDocument(previewContent, previewType) : null
+  if (previewType === 'resume') documentCheck?.errors.push(...resumeLayoutErrors)
 
-  function getPrintBlockingMessage(result?: DocumentCheckResult) {
+  function getPrintBlockingMessage() {
+    if (!previewType) return null
     if (previewPhotoIssue !== null) {
-      return '写真の読み込みが完了していません。基本情報タブで写真を確認してください。'
+      return '写真の読み込みが完了していません。「基本情報」で写真を確認してください。'
     }
 
-    const check = result ?? checkDocument(previewContent, previewType)
-    const layoutErrors = !result && previewType === 'resume'
+    const check = checkDocument(previewContent, previewType)
+    const layoutErrors = previewType === 'resume'
       ? checkResumeLayout(previewContent.resume, resumePreviewRef.current)
       : []
     return check.errors.length > 0 || layoutErrors.length > 0
@@ -549,7 +567,7 @@ export default function App() {
   }
 
   function printCurrentDocument() {
-    if (operationRunning.current) return
+    if (operationRunning.current || !previewType || (!editingCommon && !hasApplication)) return
 
     const blockingMessage = getPrintBlockingMessage()
     if (blockingMessage) {
@@ -560,10 +578,155 @@ export default function App() {
     window.print()
   }
 
-  function switchEditingTarget(common: boolean) {
-    setEditingCommon(common)
-    setMessage(common ? '共通プロフィールを編集中です。' : '企業別書類を編集中です。')
+
+  function navigate(target: WorkspaceScreen) {
+    setMessage('')
+    setScreen(target)
+
+    const opensEditor = target === 'basic' || target === 'resume' || target === 'career' ||
+      target === 'resumePreview' || target === 'careerPreview'
+    if (opensEditor && directory && editingCommon && !commonProfileLoaded && !commonDirty) {
+      const currentDirectory = directory
+      void runOperation(async () => {
+        const profile = await readCommonProfile(currentDirectory)
+        if (profile) applyCommonProfile(profile)
+        else setCommonProfileLoaded(true)
+      })
+    }
   }
+
+  function requestEditorAction(action: EditorAction) {
+    if (operationRunning.current) return
+
+    if (action.kind === 'profile' && editingCommon) {
+      if (action.screen) navigate(action.screen)
+      return
+    }
+
+    if (action.kind === 'create' && !directory) {
+      navigate('home')
+      setMessage('「フォルダを選択する」で作業フォルダを接続してから、新規作成を選んでください。')
+      return
+    }
+
+    if (editingCommon ? commonDirty : dirty) {
+      setPendingEditorAction(action)
+      return
+    }
+
+    void runOperation(() => applyEditorAction(action))
+  }
+
+  async function applyEditorAction(action: EditorAction, decision?: 'save' | 'discard') {
+    // 切り替え先の読み込みに失敗した場合は、編集中のデータを保持する。
+    let nextDocument: ApplicationDocument | undefined
+    let nextProfile: ProfileFile | null | undefined
+    if (action.kind === 'document') {
+      if (!directory) return
+      const handle = await directory.getFileHandle(action.fileName)
+      nextDocument = await readApplication(handle)
+    } else if (action.kind !== 'duplicate' && directory && (
+      action.kind === 'profile' ||
+      (decision === 'discard' && editingCommon) ||
+      (!commonProfileLoaded && !commonDirty)
+    )) {
+      nextProfile = await readCommonProfile(directory)
+    }
+
+    if (decision === 'save') {
+      const saved = await (editingCommon ? saveCommonProfile(false) : saveApplication(false))
+      if (!saved) return
+      if (action.kind === 'document' && !editingCommon && action.fileName === currentFileName) {
+        // 同じ書類を開き直す場合は、保存前に読み込んだ内容で上書きしない。
+        if (action.screen) setScreen(action.screen)
+        return
+      }
+    } else if (decision === 'discard') {
+      if (editingCommon) resetCommonProfile()
+      else resetApplication()
+    }
+
+    if (nextProfile) applyCommonProfile(nextProfile)
+    else if (nextProfile === null || action.kind === 'profile') {
+      resetCommonProfile()
+      setCommonProfileLoaded(directory !== null)
+    }
+
+    if (action.kind === 'create') {
+      setCreateDialogOpen(true)
+      return
+    }
+    if (action.kind === 'duplicate') {
+      openApplicationDraft(
+        action.document,
+        '別企業用に複製しました。志望動機など、元の企業向けの文章を確認して保存してください。',
+      )
+      return
+    }
+
+    if (nextDocument && action.kind === 'document') {
+      setApplication(nextDocument)
+      setHasApplication(true)
+      setCurrentFileName(action.fileName)
+      setSelectedFileName(action.fileName)
+      setDirty(false)
+      setMessage(`${action.fileName}を読み込みました。`)
+    } else {
+      setMessage(nextProfile ? '共通プロフィールを読み込みました。' : '共通プロフィールを入力して保存できます。')
+    }
+
+    setEditingCommon(action.kind === 'profile')
+    if (action.screen) setScreen(action.screen)
+  }
+
+  function resolveEditorAction(decision: 'save' | 'discard') {
+    if (!pendingEditorAction) return
+    setPendingEditorAction(null)
+    void runOperation(() => applyEditorAction(pendingEditorAction, decision))
+  }
+
+  const targetLabel = editingCommon
+    ? '共通プロフィール'
+    : hasApplication ? application.companyName || '企業名未入力' : '書類未選択'
+  const hasEditingTarget = editingCommon || hasApplication
+  const homeGuide = (
+    <>
+      <p>企業別書類を新規作成するか、保存済み書類を開いてください。</p>
+      <Button type="button" variant="outlined" onClick={() => navigate('home')}>Homeへ</Button>
+    </>
+  )
+
+  const showToolbar = screen !== 'home' && screen !== 'documents'
+  const editingControls = showToolbar && (
+    <div className="workspace-toolbar">
+      <EditingTargetPicker
+        label={targetLabel}
+        value={editingCommon ? 'profile.json' : currentFileName ?? 'draft'}
+        files={documentFiles}
+        disabled={busy}
+        onChange={(value) => requestEditorAction(value === 'profile.json'
+          ? { kind: 'profile' }
+          : { kind: 'document', fileName: value })}
+      />
+      <div className="actions">
+        <Button
+          type="button"
+          variant="contained"
+          disabled={busy || !directory || !hasEditingTarget}
+          onClick={() => void runOperation(editingCommon ? saveCommonProfile : saveApplication)}
+        >
+          {editingCommon ? '共通プロフィールを保存' : '編集中の書類を保存'}
+        </Button>
+        {editingCommon ? (
+          <Button type="button" variant="outlined" disabled={busy} onClick={() => requestEditorAction({ kind: 'create' })}>
+            企業別書類を新規作成
+          </Button>
+        ) : (
+          <Button type="button" variant="outlined" disabled={busy} onClick={() => navigate('documents')}>書類の管理</Button>
+        )}
+      </div>
+    </div>
+  )
 
   const resumeEditorProps = {
     profile: editingProfile,
@@ -572,130 +735,78 @@ export default function App() {
     document: editingCommon ? undefined : { application, onChange: editApplication },
   }
 
-  return (
-    <DocumentWorkspaceTemplate
-      activeTab={activeTab}
-      onTabChange={setActiveTab}
-      busy={busy}
-      directoryPickerSupported={supported}
-      statusMessage={busy ? '処理中です…' : message}
-      documentManagement={
+  let content: ReactNode
+  let previewDocument: ReactNode
+
+  switch (screen) {
+    case 'home':
+      content = (
+        <WorkspaceHome
+          connection={connection}
+          pickerSupported={supported}
+          busy={busy}
+          onEditProfile={() => requestEditorAction({ kind: 'profile', screen: 'basic' })}
+          onCreate={() => requestEditorAction({ kind: 'create' })}
+          onOpen={() => {
+            if (directory) navigate('documents')
+            else setMessage('「フォルダを選択する」で、保存済み書類のフォルダを接続してください。')
+          }}
+          onSelectFolder={() => void runOperation(selectDirectory)}
+          onReconnect={() => void runOperation(async () => {
+            setMessage('')
+            await reconnectWorkspace()
+          })}
+        />
+      )
+      break
+    case 'documents':
+      content = (
+        <DocumentManagementPanel
+          busy={busy}
+          dirty={dirty}
+          hasApplication={hasApplication}
+          hasDirectory={directory !== null}
+          companyName={application.companyName}
+          currentFileName={currentFileName}
+          selectedFileName={selectedFileName}
+          documentFiles={documentFiles}
+          onSave={() => void runOperation(saveApplication)}
+          onDuplicate={duplicateApplication}
+          onOverwriteOther={() => void runOperation(chooseOverwriteDestination)}
+          onSelectFile={setSelectedFileName}
+          onLoad={() => requestEditorAction({ kind: 'document', fileName: selectedFileName, screen: 'basic' })}
+          onDelete={() => void runOperation(deleteSelectedApplication)}
+          onRefresh={() => void runOperation(refreshDocumentFiles)}
+        />
+      )
+      break
+    case 'layout':
+      content = !editingCommon && hasApplication ? (
+        <CareerLayoutEditor application={application} disabled={busy} onChange={editApplication} />
+      ) : documentFiles.length > 0 || hasApplication ? (
+        <p>「編集中の書類」で企業別書類を選ぶと、レイアウトを編集できます。</p>
+      ) : homeGuide
+      break
+    case 'resumePreview':
+    case 'careerPreview':
+      content = (
         <>
-          <DocumentManagementPanel
-            busy={busy}
-            dirty={dirty}
-            connection={connection}
-            pickerSupported={supported}
-            editingCommon={editingCommon}
-            companyName={application.companyName}
-            currentFileName={currentFileName}
-            selectedFileName={selectedFileName}
-            documentFiles={documentFiles}
-            onSave={() => void runOperation(saveApplication)}
-            onDuplicate={duplicateApplication}
-            onEditingTargetChange={switchEditingTarget}
-            onSelectDirectory={() => void runOperation(selectDirectory)}
-            onReconnect={() => void runOperation(async () => {
-              setMessage('')
-              await reconnectWorkspace()
-            })}
-            onSelectFile={setSelectedFileName}
-            onLoad={() => void runOperation(loadApplication)}
-            onDelete={() => void runOperation(deleteSelectedApplication)}
-            onRefresh={() => void runOperation(refreshDocumentFiles)}
-            commonProfileControls={
-              <CommonProfilePanel
-                hasDirectory={directory !== null}
-                busy={busy}
-                dirty={commonDirty}
-                onLoad={() => void runOperation(loadCommonProfile)}
-                onSave={() => void runOperation(saveCommonProfile)}
-                onCreate={() => setCreateDialogOpen(true)}
-              />
-            }
-          />
-          {createDialogOpen && (
-            <CreateApplicationDialog
-              careers={commonCareers}
-              onClose={() => setCreateDialogOpen(false)}
-              onCreate={createFromCommonProfile}
-            />
-          )}
-          {profileImport && (
-            <ImportFromProfileDialog
-              {...profileImport.request}
-              careers={profileImport.careers}
-              onClose={() => setProfileImport(null)}
-            />
-          )}
-        </>
-      }
-      tabPanels={{
-        basic: (
-          <>
-            <ResumeEditor
-              key={editingCommon ? 'common' : 'application'}
-              {...resumeEditorProps}
-              section="basic"
-            />
-
-            <ResumePhotoPanel
-              hasDirectory={directory !== null}
-              hasPhotoPath={hasPhotoPath}
-              photoUrl={photoUrl}
-              photoLoading={photoLoading}
-              photoError={photoError}
+          {hasEditingTarget && previewType && documentCheck ? (
+            <PreviewControls
+              previewType={previewType}
+              targetLabel={targetLabel}
+              documentCheck={documentCheck}
+              photoIssue={previewPhotoIssue}
               busy={busy}
-              common={editingCommon}
-              onSelectPhoto={(file) => void runOperation(() => selectPhoto(file))}
-              onRemovePhoto={() => updateEditingProfile({ photoPath: null })}
+              dirty={editingCommon ? commonDirty : dirty}
+              canPrint={!busy && !previewPhotoIssue && documentCheck.errors.length === 0}
+              onPrint={printCurrentDocument}
             />
-          </>
-        ),
-        resume: (
-          <ResumeEditor
-            key={editingCommon ? 'common' : 'application'}
-            {...resumeEditorProps}
-            section="resume"
-          />
-        ),
-        career: editingCommon ? (
-          <fieldset className="document-editor career-editor" disabled={busy}>
-            <legend>共通プロフィールの職務経歴</legend>
-            <CareerEntriesEditor careers={commonCareers} disabled={busy} onChange={editCommonCareers} />
-          </fieldset>
-        ) : (
-          <>
-            <CareerEditor
-              application={application}
-              disabled={busy}
-              onChange={editApplication}
-              onImport={(request) => void runOperation(() => openProfileImport(request))}
-            />
-
-            <CareerLayoutEditor
-              application={application}
-              disabled={busy}
-              onChange={editApplication}
-            />
-          </>
-        ),
-        preview: (
-          <PreviewControls
-            previewType={previewType}
-            targetLabel={editingCommon ? '共通プロフィール' : application.companyName || '企業名未入力'}
-            documentCheck={documentCheck}
-            photoIssue={previewPhotoIssue}
-            busy={busy}
-            dirty={editingCommon ? commonDirty : dirty}
-            canPrint={!busy && !getPrintBlockingMessage(documentCheck)}
-            onPreviewTypeChange={setPreviewType}
-            onPrint={printCurrentDocument}
-          />
-        ),
-      }}
-      previewDocument={
-        previewType === 'career' ? (
+          ) : homeGuide}
+        </>
+      )
+      if (hasEditingTarget) {
+        previewDocument = screen === 'careerPreview' ? (
           <CareerPreview
             fullName={previewContent.profile.fullName}
             documentDate={previewContent.documentDate}
@@ -712,6 +823,103 @@ export default function App() {
           />
         )
       }
-    />
+      break
+    default:
+      content = (
+        <>
+          {hasEditingTarget ? (
+            <div className="workspace-scroll" role="region" aria-label="書類の入力欄" tabIndex={0}>
+              <div className="workspace-editor-content">
+                {screen === 'basic' && (
+                  <>
+                    <ResumeEditor key={editingCommon ? 'common' : application.id} {...resumeEditorProps} section="basic" />
+                    <ResumePhotoPanel
+                      hasDirectory={directory !== null}
+                      hasPhotoPath={hasPhotoPath}
+                      photoUrl={photoUrl}
+                      photoLoading={photoLoading}
+                      photoError={photoError}
+                      busy={busy}
+                      common={editingCommon}
+                      onSelectPhoto={(file) => void runOperation(() => selectPhoto(file))}
+                      onRemovePhoto={() => updateEditingProfile({ photoPath: null })}
+                    />
+                  </>
+                )}
+                {screen === 'resume' && (
+                  <ResumeEditor key={editingCommon ? 'common' : application.id} {...resumeEditorProps} section="resume" />
+                )}
+                {screen === 'career' && (editingCommon ? (
+                  <CareerContentEditor
+                    content={commonCareerHistory}
+                    disabled={busy}
+                    onChange={editCommonCareerHistory}
+                    onCareersChange={(update) => editCommonCareerHistory((current) => ({
+                      ...current,
+                      careers: update(current.careers),
+                    }))}
+                  />
+                ) : (
+                  <CareerEditor
+                    application={application}
+                    disabled={busy}
+                    onChange={editApplication}
+                    onImport={(request) => void runOperation(() => openProfileImport(request))}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : homeGuide}
+        </>
+      )
+  }
+
+  return (
+    <DocumentWorkspaceTemplate
+      screen={screen}
+      onNavigate={navigate}
+      busy={busy}
+      statusMessage={busy ? '処理中です…' : message}
+      toolbar={editingControls}
+      previewDocument={previewDocument}
+    >
+      {content}
+      {createDialogOpen && (
+        <CreateApplicationDialog
+          careers={commonCareerHistory.careers}
+          onClose={() => setCreateDialogOpen(false)}
+          onCreate={createFromCommonProfile}
+        />
+      )}
+      {profileImport && (
+        <ImportFromProfileDialog
+          {...profileImport.request}
+          careers={profileImport.careers}
+          onClose={() => setProfileImport(null)}
+        />
+      )}
+      {overwriteDestinations && (
+        <OverwriteDocumentDialog
+          sourceName={application.companyName}
+          sourceFileName={currentFileName}
+          destinations={overwriteDestinations}
+          commonDirty={commonDirty}
+          onClose={() => setOverwriteDestinations(null)}
+          onOverwrite={(fileName) => {
+            setOverwriteDestinations(null)
+            void runOperation(() => overwriteOtherFile(fileName))
+          }}
+        />
+      )}
+      {pendingEditorAction && (
+        <UnsavedChangesDialog
+          targetLabel={targetLabel}
+          canSave={directory !== null}
+          onCancel={() => setPendingEditorAction(null)}
+          onDiscard={() => resolveEditorAction('discard')}
+          onSave={() => resolveEditorAction('save')}
+        />
+      )}
+    </DocumentWorkspaceTemplate>
   )
 }

@@ -11,7 +11,6 @@ type PreviewControlsProps = {
   busy: boolean
   dirty: boolean
   canPrint: boolean
-  onPreviewTypeChange: (type: PreviewType) => void
   onPrint: () => void
 }
 
@@ -23,7 +22,6 @@ export function PreviewControls({
   busy,
   dirty,
   canPrint,
-  onPreviewTypeChange,
   onPrint,
 }: PreviewControlsProps) {
   return (
@@ -83,36 +81,14 @@ export function PreviewControls({
         履歴書は2ページに収まっていることを確認してください。
       </p>
 
-      <div className="actions">
-        <Button
-          type="button"
-          variant={previewType === 'career' ? 'contained' : 'outlined'}
-          disabled={busy}
-          onClick={() => onPreviewTypeChange('career')}
-          aria-pressed={previewType === 'career'}
-        >
-          職務経歴書を表示
-        </Button>
-
-        <Button
-          type="button"
-          variant={previewType === 'resume' ? 'contained' : 'outlined'}
-          disabled={busy}
-          onClick={() => onPreviewTypeChange('resume')}
-          aria-pressed={previewType === 'resume'}
-        >
-          履歴書を表示
-        </Button>
-
-        <Button
-          type="button"
-          variant="contained"
-          disabled={!canPrint}
-          onClick={onPrint}
-        >
-          表示中の書類を印刷・PDF保存
-        </Button>
-      </div>
+      <Button
+        type="button"
+        variant="contained"
+        disabled={!canPrint}
+        onClick={onPrint}
+      >
+        表示中の書類を印刷・PDF保存
+      </Button>
     </fieldset>
   )
 }

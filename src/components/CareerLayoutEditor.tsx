@@ -4,7 +4,10 @@ import type {
   CareerSectionId,
   DocumentLayout,
 } from '../types/documents'
+import { defaultCareerSectionOrder } from '../data/documentLayout'
+import { RESUME_HISTORY_INPUT_ROWS } from '../utils/resumeLayout'
 import { CheckboxField } from './molecules/CheckboxField'
+import SkillsTable from './SkillsTable'
 import './CareerLayoutEditor.css'
 
 type Props = {
@@ -17,8 +20,8 @@ type Props = {
 
 const sectionLabels: Record<CareerSectionId, string> = {
   summary: '職務要約',
-  skills: '活かせる経験・知識・技術',
-  careers: '職務経歴',
+  skills: '技術・スキル',
+  careers: '職歴・プロジェクト',
   selfPromotion: '自己PR',
 }
 
@@ -39,7 +42,10 @@ export function CareerLayoutEditor({
   disabled,
   onChange,
 }: Props) {
-  const { layout, careerHistory } = application
+  const { layout, careerHistory, profile, resume } = application
+  const sectionOrder = layout.careerSectionOrder ?? defaultCareerSectionOrder
+  const blankLineEnabled = layout.blankLineBetweenEducationAndEmployment ?? resume.blankLineBetweenEducationAndEmployment ?? false
+  const historyFull = profile.education.length + profile.employment.length >= RESUME_HISTORY_INPUT_ROWS
 
   function updateLayout(
     update: (current: DocumentLayout) => DocumentLayout,
@@ -52,7 +58,7 @@ export function CareerLayoutEditor({
 
   function moveSection(index: number, direction: -1 | 1) {
     updateLayout((current) => {
-      const order = [...current.careerSectionOrder]
+      const order = [...(current.careerSectionOrder ?? defaultCareerSectionOrder)]
       const target = index + direction
 
       if (target < 0 || target >= order.length) {
@@ -71,14 +77,34 @@ export function CareerLayoutEditor({
 
   return (
     <fieldset disabled={disabled}>
-      <legend>職務経歴書のレイアウト</legend>
+      <legend>帳票のレイアウト</legend>
 
+      <h2>履歴書</h2>
+      <CheckboxField
+        label="学歴と職歴の間を1行空ける"
+        checked={blankLineEnabled}
+        disabled={disabled || (!blankLineEnabled && historyFull)}
+        onChange={(checked) => updateLayout((current) => ({ ...current, blankLineBetweenEducationAndEmployment: checked }))}
+      />
+
+      <h2>職務経歴書</h2>
+      <h3>技術・スキル表の列幅</h3>
+      <p>見出しの境界をドラッグするか、フォーカスして左右キーで調整します。</p>
+      <div className="layout-skill-columns">
+        <SkillsTable
+          skills={[]}
+          columnWidths={layout.skillColumnWidths}
+          onColumnWidthsChange={(skillColumnWidths) => updateLayout((current) => ({ ...current, skillColumnWidths }))}
+        />
+      </div>
+
+      <h3>セクションの順序と改ページ</h3>
       <p>
         項目の順序と、印刷時に新しいページから始める位置を指定します。
         改ページの結果は印刷プレビューで確認してください。
       </p>
 
-      {layout.careerSectionOrder.map((sectionId, index) => (
+      {sectionOrder.map((sectionId, index) => (
         <fieldset key={sectionId} className="entry-row">
           <legend>{sectionLabels[sectionId]}</legend>
 
@@ -96,7 +122,7 @@ export function CareerLayoutEditor({
               <Button
                 type="button"
                 variant="contained"
-                disabled={index === layout.careerSectionOrder.length - 1}
+                disabled={index === sectionOrder.length - 1}
                 onClick={() => moveSection(index, 1)}
               >
                 下へ

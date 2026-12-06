@@ -1,4 +1,4 @@
-import type { ApplicationDocument, CareerEntry, PersonalProfile } from '../types/documents'
+import type { ApplicationDocument, CareerEntry, PersonalProfile, SkillEntry } from '../types/documents'
 import { isSkillColumnWidths } from './skillColumnWidths'
 
 type JsonObject = Record<string, unknown>
@@ -70,6 +70,10 @@ function isSkill(value: unknown): boolean {
   )
 }
 
+export function isSkillList(value: unknown): value is SkillEntry[] {
+  return isArrayOf(value, isSkill)
+}
+
 function isProject(value: unknown): boolean {
   return (
     isObject(value) &&
@@ -114,7 +118,7 @@ function isCareerHistory(value: unknown): boolean {
   return (
     isObject(value) &&
     hasStrings(value, ['summary', 'selfPromotion']) &&
-    isArrayOf(value.skills, isSkill) &&
+    isSkillList(value.skills) &&
     isCareerList(value.careers)
   )
 }
@@ -139,10 +143,10 @@ function isLayout(value: unknown): boolean {
     value.careerTemplate === 'standard-a4' &&
     value.careerTemplateVersion === 1 &&
     (value.skillColumnWidths === undefined || isSkillColumnWidths(value.skillColumnWidths)) &&
-    Array.isArray(order) &&
-    order.length === 4 &&
-    order.every(isSectionId) &&
-    new Set(order).size === 4 &&
+    (order === undefined ||
+      (Array.isArray(order) && order.length === 4 && order.every(isSectionId) && new Set(order).size === 4)) &&
+    (value.blankLineBetweenEducationAndEmployment === undefined ||
+      typeof value.blankLineBetweenEducationAndEmployment === 'boolean') &&
     isArrayOf(value.pageBreakBeforeSectionIds, isSectionId) &&
     isArrayOf(value.pageBreakBeforeCareerIds, isString) &&
     isArrayOf(value.pageBreakBeforeProjectIds, isString)

@@ -14,7 +14,6 @@ const fields = [
 ] as const
 
 type Editing = {
-  onColumnWidthsChange: (widths: SkillColumnWidths) => void
   onChange: (id: string, patch: Partial<SkillEntry>) => void
   onMove: (id: string, direction: -1 | 1) => void
   onRemove: (id: string) => void
@@ -29,10 +28,11 @@ type ColumnDrag = {
   width: number
 }
 
-export default function SkillsTable({ skills, columnWidths = defaultSkillColumnWidths, editing }: {
+export default function SkillsTable({ skills, columnWidths = defaultSkillColumnWidths, editing, onColumnWidthsChange }: {
   skills: SkillEntry[]
   columnWidths?: SkillColumnWidths
   editing?: Editing
+  onColumnWidthsChange?: (widths: SkillColumnWidths) => void
 }) {
   const drag = useRef<ColumnDrag | null>(null)
 
@@ -41,8 +41,9 @@ export default function SkillsTable({ skills, columnWidths = defaultSkillColumnW
 
     const cells = event.currentTarget.closest('tr')?.cells
     if (!cells) return
-    const fieldsWidth = cells[cells.length - 2].getBoundingClientRect().right -
-      cells[1].getBoundingClientRect().left
+    const actionColumns = editing ? 1 : 0
+    const fieldsWidth = cells[cells.length - 1 - actionColumns].getBoundingClientRect().right -
+      cells[actionColumns].getBoundingClientRect().left
     if (fieldsWidth <= 0) return
 
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -62,7 +63,7 @@ export default function SkillsTable({ skills, columnWidths = defaultSkillColumnW
       const next: SkillColumnWidths = [...widths]
       next[column] = width
       next[column + 1] = pairWidth - width
-      editing?.onColumnWidthsChange(next)
+      onColumnWidthsChange?.(next)
     }
     return width
   }
@@ -92,7 +93,8 @@ export default function SkillsTable({ skills, columnWidths = defaultSkillColumnW
           {fields.map(({ key, label }, index) => (
             <th key={key} scope="col">
               {label}
-              {editing && index < fields.length - 1 && (
+              {onColumnWidthsChange && ` ${columnWidths[index]}%`}
+              {onColumnWidthsChange && index < fields.length - 1 && (
                 <button
                   type="button"
                   className="skill-column-resize"
