@@ -75,7 +75,7 @@ h1 {
   font-size: 1.6rem;
 }
 
-fieldset {
+fieldset:where(:not(.MuiOutlinedInput-notchedOutline)) {
   margin: 24px 0;
   padding: var(--editor-panel-padding);
   border: var(--editor-panel-border) solid #cbd5e1;
@@ -83,7 +83,7 @@ fieldset {
   background: white;
 }
 
-legend {
+fieldset:where(:not(.MuiOutlinedInput-notchedOutline)) > legend {
   font-weight: bold;
 }
 
@@ -190,7 +190,7 @@ textarea:where(:not(.MuiInputBase-input)) {
     inline-size: var(--workspace-content-width);
   }
 
-  main[data-active-tab] fieldset {
+  main[data-active-tab] fieldset:where(:not(.MuiOutlinedInput-notchedOutline)) {
     min-inline-size: 0;
   }
 
