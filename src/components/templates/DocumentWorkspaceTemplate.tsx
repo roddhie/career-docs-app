@@ -15,6 +15,7 @@ const titles: Record<WorkspaceScreen, string> = {
   layout: 'レイアウト設定',
   documents: '書類管理',
   selection: '応募状況',
+  comparison: '応募先比較',
 }
 
 type Props = {
@@ -32,7 +33,7 @@ export function DocumentWorkspaceTemplate({ screen, onNavigate, busy, statusMess
   const heading = useRef<HTMLHeadingElement>(null)
   const previousScreen = useRef(screen)
 
-  useEffect(() => {
+  useEffect(/** メニューから画面を切り替えたとき、キーボードのフォーカスを新しい見出しに移す。 */ () => {
     if (previousScreen.current !== screen) heading.current?.focus()
     previousScreen.current = screen
   }, [screen])

@@ -7,7 +7,7 @@ import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemButton from '@mui/material/ListItemButton'
 
-export type WorkspaceScreen = 'home' | 'basic' | 'resume' | 'career' | 'resumePreview' | 'careerPreview' | 'layout' | 'documents' | 'selection'
+export type WorkspaceScreen = 'home' | 'basic' | 'resume' | 'career' | 'resumePreview' | 'careerPreview' | 'layout' | 'documents' | 'selection' | 'comparison'
 
 type Props = {
   screen: WorkspaceScreen
@@ -60,7 +60,7 @@ export function WorkspaceSidebar({ screen, busy, onNavigate }: Props) {
           disabled={busy}
           selected={screen === target}
           aria-current={screen === target ? 'page' : undefined}
-          onClick={() => {
+          onClick={/** 選んだ画面に移動し、モバイルメニューを閉じる。 */ () => {
             if (screen !== target) setMobileOpen(false)
             onNavigate(target)
           }}
@@ -81,7 +81,7 @@ export function WorkspaceSidebar({ screen, busy, onNavigate }: Props) {
           type="button"
           aria-expanded={mobileOpen}
           aria-controls="workspace-navigation"
-          onClick={() => setMobileOpen((open) => !open)}
+          onClick={/** モバイルメニューの表示を切り替える。 */ () => setMobileOpen(/** 現在と逆の開閉状態を返す。 */ (open) => !open)}
         >
           メニュー
         </Button>
@@ -94,11 +94,14 @@ export function WorkspaceSidebar({ screen, busy, onNavigate }: Props) {
           {item('resume', '履歴書')}
           {item('career', '職務経歴書')}
           {item('selection', '応募状況')}
-          <SidebarGroup title="プレビュー" id="workspace-preview-links" open={previewOpen} busy={busy} onToggle={() => setPreviewOpen((open) => !open)}>
+          {item('comparison', '応募先比較')}
+          <SidebarGroup title="プレビュー" id="workspace-preview-links" open={previewOpen} busy={busy}
+            onToggle={/** プレビューの子項目の表示を切り替える。 */ () => setPreviewOpen(/** 現在と逆の開閉状態を返す。 */ (open) => !open)}>
             {item('resumePreview', '履歴書プレビュー')}
             {item('careerPreview', '職務経歴書プレビュー')}
           </SidebarGroup>
-          <SidebarGroup title="設定" id="workspace-settings-links" open={settingsOpen} busy={busy} onToggle={() => setSettingsOpen((open) => !open)}>
+          <SidebarGroup title="設定" id="workspace-settings-links" open={settingsOpen} busy={busy}
+            onToggle={/** 設定の子項目の表示を切り替える。 */ () => setSettingsOpen(/** 現在と逆の開閉状態を返す。 */ (open) => !open)}>
             {item('layout', 'レイアウト設定')}
           </SidebarGroup>
         </List>
