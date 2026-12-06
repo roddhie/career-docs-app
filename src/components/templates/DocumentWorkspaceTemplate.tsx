@@ -9,7 +9,6 @@ const titles: Record<WorkspaceScreen, string> = {
   career: '職務経歴書の編集',
   resumePreview: '履歴書プレビュー',
   careerPreview: '職務経歴書プレビュー',
-  folder: 'フォルダ設定',
   layout: 'レイアウト設定',
   documents: '保存済み書類',
 }

@@ -30,7 +30,6 @@ import { ResumePhotoPanel } from './components/organisms/ResumePhotoPanel'
 import { PreviewControls } from './components/organisms/PreviewControls'
 import type { WorkspaceScreen } from './components/organisms/WorkspaceSidebar'
 import { WorkspaceHome } from './components/organisms/WorkspaceHome'
-import { WorkspaceFolderStatus } from './components/organisms/WorkspaceFolderStatus'
 import { UnsavedChangesDialog } from './components/organisms/UnsavedChangesDialog'
 import { DocumentWorkspaceTemplate } from './components/templates/DocumentWorkspaceTemplate'
 
@@ -560,8 +559,8 @@ export default function App() {
     }
 
     if (action.kind === 'create' && !directory) {
-      navigate('folder')
-      setMessage('作業フォルダを接続してから、Homeで新規作成を選んでください。')
+      navigate('home')
+      setMessage('「フォルダを選択する」で作業フォルダを接続してから、新規作成を選んでください。')
       return
     }
 
@@ -657,7 +656,7 @@ export default function App() {
     </>
   )
 
-  const showToolbar = screen !== 'home' && screen !== 'documents' && screen !== 'folder'
+  const showToolbar = screen !== 'home' && screen !== 'documents'
   const editingControls = showToolbar && (
     <div className="workspace-toolbar">
       <EditingTargetPicker
@@ -704,37 +703,20 @@ export default function App() {
       content = (
         <WorkspaceHome
           connection={connection}
+          pickerSupported={supported}
           busy={busy}
           onEditProfile={() => requestEditorAction({ kind: 'profile', screen: 'basic' })}
           onCreate={() => requestEditorAction({ kind: 'create' })}
-          onOpen={() => navigate(directory ? 'documents' : 'folder')}
-          onFolderSettings={() => navigate('folder')}
+          onOpen={() => {
+            if (directory) navigate('documents')
+            else setMessage('「フォルダを選択する」で、保存済み書類のフォルダを接続してください。')
+          }}
+          onSelectFolder={() => void runOperation(selectDirectory)}
+          onReconnect={() => void runOperation(async () => {
+            setMessage('')
+            await reconnectWorkspace()
+          })}
         />
-      )
-      break
-    case 'folder':
-      content = (
-        <fieldset>
-          <legend>作業フォルダ</legend>
-          <WorkspaceFolderStatus connection={connection} />
-          {!supported && <p role="alert">フォルダ選択に対応したChromeでローカルURLを開いてください。</p>}
-          {connection.status === 'connected' && connection.rememberFailed && (
-            <p role="alert">ブラウザへの記憶に失敗したため、次回は保存先を確認してください。</p>
-          )}
-          <div className="actions">
-            <Button type="button" variant="contained" disabled={busy || !supported} onClick={() => void runOperation(selectDirectory)}>
-              {directory ? '作業フォルダを変更' : '作業フォルダを選択'}
-            </Button>
-            {connection.status === 'permission' && (
-              <Button type="button" variant="contained" disabled={busy} onClick={() => void runOperation(async () => {
-                setMessage('')
-                await reconnectWorkspace()
-              })}>
-                前回のフォルダに再接続
-              </Button>
-            )}
-          </div>
-        </fieldset>
       )
       break
     case 'documents':
