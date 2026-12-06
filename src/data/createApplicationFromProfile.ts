@@ -1,3 +1,6 @@
+/**
+ * @file 共通プロフィールを帳票表示用のデータに整形し、企業別書類の初期値を作る。
+ */
 import type {
   ApplicationDocument,
   DocumentLayout,
@@ -8,6 +11,7 @@ import { createDocumentLayout, keepCareerPageBreaks } from './documentLayout'
 import type { LinkedApplication } from './applicationSelection'
 import { formatLocalDate } from '../utils/localDate'
 
+/** 帳票の日付と、共通プロフィールにない書類固有項目の初期値を補う。 */
 export function getProfileDocumentContent(
   profile: PersonalProfile,
   careerHistory: ProfileCareerHistory,
@@ -32,6 +36,7 @@ export function getProfileDocumentContent(
   }
 }
 
+/** 共通プロフィールから独立した書類を作り、書類IDと新しい応募案件IDを発行する。 */
 export function createApplicationFromProfile(
   profile: PersonalProfile,
   companyName: string,

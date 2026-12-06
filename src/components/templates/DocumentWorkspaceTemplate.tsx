@@ -1,3 +1,6 @@
+/**
+ * @file サイドバー、操作領域、印刷対象の帳票を配置する共通テンプレートを定義する。
+ */
 import { useEffect, useRef, type ReactNode } from 'react'
 import { WorkspaceSidebar, type WorkspaceScreen } from '../organisms/WorkspaceSidebar'
 import './DocumentWorkspaceTemplate.css'
@@ -24,6 +27,7 @@ type Props = {
   previewDocument?: ReactNode
 }
 
+/** 現在の画面の内容を描画し、画面遷移時に見出しへフォーカスを移す。 */
 export function DocumentWorkspaceTemplate({ screen, onNavigate, busy, statusMessage, toolbar, children, previewDocument }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   const previousScreen = useRef(screen)

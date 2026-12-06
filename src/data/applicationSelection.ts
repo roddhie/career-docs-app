@@ -1,3 +1,6 @@
+/**
+ * @file 選考記録のデータ構造と選考段階を定義し、企業別書類から応募案件を識別する。
+ */
 import type { ApplicationDocument } from '../types/documents'
 
 export const selectionStages = [
@@ -37,10 +40,12 @@ export type SelectionRecord = {
 
 export type LinkedApplication = ApplicationDocument & { applicationCaseId: string }
 
+/** 値が選考記録のファイル名に使える形式の案件IDか確認する。 */
 export function isApplicationCaseId(value: unknown): value is string {
   return typeof value === 'string' && /^[a-z0-9-]{1,80}$/.test(value)
 }
 
+/** 案件IDを引き継ぎ、旧書類では書類IDと作成日時から毎回同じ案件IDを生成する。 */
 export async function linkApplication(document: ApplicationDocument): Promise<LinkedApplication> {
   if (document.applicationCaseId) return { ...document, applicationCaseId: document.applicationCaseId }
 
@@ -51,6 +56,7 @@ export async function linkApplication(document: ApplicationDocument): Promise<Li
   return { ...document, applicationCaseId: `legacy-${hash}` }
 }
 
+/** 選考記録が未作成の案件を編集するための初期値を返す。 */
 export function emptySelectionRecord(applicationCaseId: string): SelectionRecord {
   return { schemaVersion: 1, applicationCaseId, stage: 'unset', questions: [], notes: [] }
 }

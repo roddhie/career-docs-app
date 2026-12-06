@@ -1,3 +1,6 @@
+/**
+ * @file 応募案件ごとの選考段階、質問と回答、確認状態、日付付きメモを表示・編集する。
+ */
 import { useId, useRef, useState } from 'react'
 import Accordion from '@mui/material/Accordion'
 import AccordionDetails from '@mui/material/AccordionDetails'
@@ -27,6 +30,7 @@ type Props = {
   onChange: (update: (record: SelectionRecord) => SelectionRecord) => void
 }
 
+/** 開いている案件の記録を受け取り、質問の展開・絞り込みと入力内容の変更を扱う。 */
 export function ApplicationSelectionPanel({ companyName, jobTitle, fileName, record, busy, onChange }: Props) {
   const id = useId()
   const [filter, setFilter] = useState<QuestionFilter>('all')
@@ -39,6 +43,7 @@ export function ApplicationSelectionPanel({ companyName, jobTitle, fileName, rec
     filter === 'all' || question.reviewed === (filter === 'reviewed'),
   )
 
+  /** 未確認の質問を追加して展開し、質問文をすぐ入力できるようにする。 */
   function addQuestion() {
     const question = { id: crypto.randomUUID(), prompt: '', answer: '', reviewed: false }
     onChange((current) => ({ ...current, questions: [...current.questions, question] }))
@@ -47,6 +52,7 @@ export function ApplicationSelectionPanel({ companyName, jobTitle, fileName, rec
     setNewQuestion(question.id)
   }
 
+  /** 指定した質問を更新し、確認状態の変更で行が非表示になるときは絞り込みにフォーカスを移す。 */
   function editQuestion(questionId: string, patch: Partial<SelectionQuestion>) {
     if (patch.reviewed !== undefined && filter !== 'all' && patch.reviewed !== (filter === 'reviewed')) {
       filterControl.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus()
@@ -57,12 +63,14 @@ export function ApplicationSelectionPanel({ companyName, jobTitle, fileName, rec
     }))
   }
 
+  /** 当日の日付を入れたメモを末尾に追加し、本文にフォーカスを移す。 */
   function addNote() {
     const note = { id: crypto.randomUUID(), date: formatLocalDate(new Date()), body: '' }
     onChange((current) => ({ ...current, notes: [...current.notes, note] }))
     setNewNote(note.id)
   }
 
+  /** メモIDを使って、選んだメモの日付または本文を変更する。 */
   function editNote(noteId: string, patch: Partial<SelectionNote>) {
     onChange((current) => ({
       ...current,

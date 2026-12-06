@@ -1,3 +1,6 @@
+/**
+ * @file アプリの画面遷移を担当するサイドバーと、プレビュー・設定の開閉メニューを定義する。
+ */
 import { useState, type ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import List from '@mui/material/List'
@@ -12,6 +15,7 @@ type Props = {
   onNavigate: (screen: WorkspaceScreen) => void
 }
 
+/** 子項目の表示を切り替える親ボタンと、対応する子項目の一覧を表示する。 */
 function SidebarGroup({
   title, id, open, busy, onToggle, children,
 }: {
@@ -40,11 +44,13 @@ function SidebarGroup({
   )
 }
 
+/** 現在の画面を示し、画面遷移とメニューの開閉を個別に扱う。 */
 export function WorkspaceSidebar({ screen, busy, onNavigate }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
+  /** 1画面分のナビゲーションボタンを作り、遷移時にモバイルメニューを閉じる。 */
   function item(target: WorkspaceScreen, title: string) {
     return (
       <ListItem disablePadding>

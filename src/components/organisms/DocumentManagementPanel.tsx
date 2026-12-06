@@ -1,3 +1,6 @@
+/**
+ * @file 書類管理の画面を構成し、編集中の書類への操作と一覧で選んだ項目への操作を表示する。
+ */
 import { useId } from 'react'
 import Button from '@mui/material/Button'
 import FormControl from '@mui/material/FormControl'
@@ -24,6 +27,7 @@ type DocumentManagementPanelProps = {
   onRefresh: () => void
 }
 
+/** 保存・複製・上書き・削除を受け付け、共通プロフィール選択時は新規作成に切り替える。 */
 export function DocumentManagementPanel({
   busy,
   dirty,
