@@ -2,9 +2,6 @@
 .career-skills-table,
 .career-document .career-skills-table {
   --skill-fields-width: calc(var(--document-content-width) - 1px);
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
   font-family: var(--document-font-family);
   font-size: var(--document-font-size);
   line-height: var(--career-line-height);
@@ -50,10 +47,10 @@
 }
 
 .career-skills-table.skills-table-editable {
-  width: calc(var(--document-content-width) + 2 * var(--skill-action-width));
+  width: calc(var(--document-content-width) + 2 * var(--editor-action-width));
 }
 
-.career-skills-table th:not(.skill-action-cell) {
+.career-skills-table th:not(.editable-table-actions) {
   position: relative;
 }
 
@@ -86,18 +83,4 @@
 
 .skill-column-resize:is(:hover, :focus-visible, :active)::before {
   background: #1d4ed8;
-}
-
-.skill-action-column {
-  width: var(--skill-action-width);
-}
-
-.career-skills-table .skill-action-cell {
-  padding: 2px;
-  background: #f8fafc;
-}
-
-.skill-row-actions {
-  display: grid;
-  gap: 2px;
 }

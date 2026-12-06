@@ -41,9 +41,18 @@
   text-align: start;
 }
 
-.workspace-sidebar .Mui-selected {
+.workspace-sidebar .MuiListItemButton-root:hover {
+  background-color: #dce1e7;
+}
+
+.workspace-sidebar .MuiListItemButton-root.Mui-selected {
+  background-color: #e5eeff;
   color: #124a94;
   font-weight: 700;
+}
+
+.workspace-sidebar .MuiListItemButton-root.Mui-selected:hover {
+  background-color: #ccdafa;
 }
 
 .workspace-sidebar .Mui-focusVisible,
@@ -52,14 +61,18 @@
   outline-offset: -2px;
 }
 
-.workspace-nav-group {
+.workspace-sidebar .workspace-nav-group {
   flex-direction: column;
   align-items: stretch;
 }
 
 .workspace-nav-children:not([hidden]) {
   display: block;
-  margin-inline-start: 14px;
+  inline-size: 100%;
+}
+
+.workspace-sidebar .workspace-nav-children .MuiListItemButton-root {
+  padding-inline-start: 26px;
 }
 
 .workspace-nav-children[hidden] {

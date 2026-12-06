@@ -49,7 +49,7 @@ export function OverwriteDocumentDialog({ sourceName, sourceFileName, destinatio
             {fileName && (
               <p>
                 {overwritesProfile
-                  ? '共通プロフィールの基本情報、職務要約、技術・スキル、職歴・プロジェクトを置き換えます。'
+                  ? '共通プロフィールの基本情報、職務要約、技術・スキル、職歴・プロジェクトとレイアウトを置き換えます。'
                   : '保存先の企業名を保持し、書類の入力内容とレイアウトを置き換えます。'}
                 {overwritesProfile && commonDirty && '編集中の共通プロフィールの未保存の変更は画面に残ります。'}
               </p>

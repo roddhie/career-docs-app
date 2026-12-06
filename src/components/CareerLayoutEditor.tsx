@@ -1,20 +1,25 @@
-import Button from '@mui/material/Button'
+import ToggleButton from '@mui/material/ToggleButton'
 import type {
-  ApplicationDocument,
+  CareerEntry,
   CareerSectionId,
   DocumentLayout,
 } from '../types/documents'
-import { defaultCareerSectionOrder } from '../data/documentLayout'
+import { getCareerSectionOrder } from '../data/documentLayout'
 import { RESUME_HISTORY_INPUT_ROWS } from '../utils/resumeLayout'
 import { CheckboxField } from './molecules/CheckboxField'
+import { RowMoveButtons } from './molecules/RowMoveButtons'
 import SkillsTable from './SkillsTable'
 import './CareerLayoutEditor.css'
 
 type Props = {
-  application: ApplicationDocument
+  layout: DocumentLayout
+  careers: CareerEntry[]
+  historyRows: number
+  blankLineEnabled: boolean
+  editingCommon: boolean
   disabled: boolean
   onChange: (
-    update: (current: ApplicationDocument) => ApplicationDocument,
+    update: (current: DocumentLayout) => DocumentLayout,
   ) => void
 }
 
@@ -38,27 +43,20 @@ function toggleItem<T>(
 }
 
 export function CareerLayoutEditor({
-  application,
+  layout,
+  careers,
+  historyRows,
+  blankLineEnabled,
+  editingCommon,
   disabled,
-  onChange,
+  onChange: updateLayout,
 }: Props) {
-  const { layout, careerHistory, profile, resume } = application
-  const sectionOrder = layout.careerSectionOrder ?? defaultCareerSectionOrder
-  const blankLineEnabled = layout.blankLineBetweenEducationAndEmployment ?? resume.blankLineBetweenEducationAndEmployment ?? false
-  const historyFull = profile.education.length + profile.employment.length >= RESUME_HISTORY_INPUT_ROWS
-
-  function updateLayout(
-    update: (current: DocumentLayout) => DocumentLayout,
-  ) {
-    onChange((current) => ({
-      ...current,
-      layout: update(current.layout),
-    }))
-  }
+  const sectionOrder = getCareerSectionOrder(layout)
+  const historyFull = historyRows >= RESUME_HISTORY_INPUT_ROWS
 
   function moveSection(index: number, direction: -1 | 1) {
     updateLayout((current) => {
-      const order = [...(current.careerSectionOrder ?? defaultCareerSectionOrder)]
+      const order = [...getCareerSectionOrder(current)]
       const target = index + direction
 
       if (target < 0 || target >= order.length) {
@@ -80,12 +78,16 @@ export function CareerLayoutEditor({
       <legend>帳票のレイアウト</legend>
 
       <h2>履歴書</h2>
-      <CheckboxField
-        label="学歴と職歴の間を1行空ける"
-        checked={blankLineEnabled}
+      <ToggleButton
+        value="history-blank-line"
+        selected={blankLineEnabled}
+        size="small"
+        color="primary"
         disabled={disabled || (!blankLineEnabled && historyFull)}
-        onChange={(checked) => updateLayout((current) => ({ ...current, blankLineBetweenEducationAndEmployment: checked }))}
-      />
+        onChange={() => updateLayout((current) => ({ ...current, blankLineBetweenEducationAndEmployment: !blankLineEnabled }))}
+      >
+        学歴と職歴の間を1行空ける
+      </ToggleButton>
 
       <h2>職務経歴書</h2>
       <h3>技術・スキル表の列幅</h3>
@@ -106,27 +108,17 @@ export function CareerLayoutEditor({
 
       {sectionOrder.map((sectionId, index) => (
         <fieldset key={sectionId} className="entry-row">
-          <legend>{sectionLabels[sectionId]}</legend>
+          <legend>{sectionLabels[sectionId]}{editingCommon && sectionId === 'selfPromotion' && '（企業別書類）'}</legend>
 
           <div className="career-layout-section-controls">
             <div className="actions">
-              <Button
-                type="button"
-                variant="contained"
-                disabled={index === 0}
-                onClick={() => moveSection(index, -1)}
-              >
-                上へ
-              </Button>
-
-              <Button
-                type="button"
-                variant="contained"
-                disabled={index === sectionOrder.length - 1}
-                onClick={() => moveSection(index, 1)}
-              >
-                下へ
-              </Button>
+              <RowMoveButtons
+                rowLabel={sectionLabels[sectionId]}
+                index={index}
+                total={sectionOrder.length}
+                disabled={disabled}
+                onMove={(direction) => moveSection(index, direction)}
+              />
             </div>
 
             <CheckboxField
@@ -150,7 +142,7 @@ export function CareerLayoutEditor({
 
       <h3>職歴・プロジェクトの改ページ</h3>
 
-      {careerHistory.careers.map((career, careerIndex) => (
+      {careers.map((career, careerIndex) => (
         <fieldset key={career.id} className="entry-row">
           <legend>
             {career.companyName || `職歴 ${careerIndex + 1}`}

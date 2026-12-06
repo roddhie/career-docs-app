@@ -1,10 +1,12 @@
 import Button from '@mui/material/Button'
 import type { ReactNode } from 'react'
 import SkillsTable from './SkillsTable'
-import { defaultCareerSectionOrder } from '../data/documentLayout'
+import { getCareerSectionOrder, keepCareerPageBreaks } from '../data/documentLayout'
 import { CheckboxField } from './molecules/CheckboxField'
 import { DocumentMultilineField } from './molecules/DocumentMultilineField'
 import { LabeledTextField } from './molecules/LabeledTextField'
+import { RowMoveButtons } from './molecules/RowMoveButtons'
+import RowActionButton from './RowActionButton'
 import type {
   ApplicationDocument,
   CareerEntry,
@@ -30,6 +32,7 @@ export type CareerImportRequest =
   | { kind: 'project'; targetLabel: string; onImport: (projects: ProjectEntry[]) => void }
 
 type RowActionsProps = {
+  rowLabel: string
   index: number
   total: number
   onMove: (direction: -1 | 1) => void
@@ -44,6 +47,7 @@ function AddFromProfileButton({ onClick }: { onClick: () => void }) {
 }
 
 function RowActions({
+  rowLabel,
   index,
   total,
   onMove,
@@ -54,25 +58,8 @@ function RowActions({
 }: RowActionsProps) {
   return (
     <div className="actions">
-      <Button
-        type="button"
-        variant="contained"
-        disabled={index === 0}
-        onClick={() => onMove(-1)}
-      >
-        上へ
-      </Button>
-      <Button
-        type="button"
-        variant="contained"
-        disabled={index === total - 1}
-        onClick={() => onMove(1)}
-      >
-        下へ
-      </Button>
-      <Button type="button" variant="contained" onClick={onRemove}>
-        削除
-      </Button>
+      <RowMoveButtons rowLabel={rowLabel} index={index} total={total} onMove={onMove} />
+      <RowActionButton action="delete" rowLabel={rowLabel} onClick={onRemove} />
       <Button type="button" variant="contained" onClick={onAdd}>
         {addLabel}
       </Button>
@@ -170,7 +157,7 @@ type CareerEntriesEditorProps = {
   onImport?: (request: CareerImportRequest) => void
   onChange: (
     update: (current: CareerEntry[]) => CareerEntry[],
-    removed?: { careerId: string } | { projectId: string },
+    operation?: 'remove',
   ) => void
 }
 
@@ -253,7 +240,7 @@ export function CareerEntriesEditor({ careers, disabled, onChange, onImport }: C
   function removeCareer(careerId: string) {
     if (!window.confirm('この職歴と、職歴に含まれるすべてのプロジェクトを削除しますか？')) return
 
-    onChange((current) => current.filter((career) => career.id !== careerId), { careerId })
+    onChange((current) => current.filter((career) => career.id !== careerId), 'remove')
   }
 
   function removeProject(careerId: string, projectId: string) {
@@ -263,7 +250,7 @@ export function CareerEntriesEditor({ careers, disabled, onChange, onImport }: C
       career.id === careerId
         ? { ...career, projects: career.projects.filter((project) => project.id !== projectId) }
         : career
-    )), { projectId })
+    )), 'remove')
   }
 
   return (
@@ -442,6 +429,7 @@ export function CareerEntriesEditor({ careers, disabled, onChange, onImport }: C
               </div>
 
               <RowActions
+                rowLabel={`職歴 ${careerIndex + 1}のプロジェクト ${projectIndex + 1}`}
                 index={projectIndex}
                 total={career.projects.length}
                 onMove={(direction) =>
@@ -476,6 +464,7 @@ export function CareerEntriesEditor({ careers, disabled, onChange, onImport }: C
           <hr />
 
           <RowActions
+            rowLabel={`職歴 ${careerIndex + 1}`}
             index={careerIndex}
             total={careers.length}
             onMove={(direction) =>
@@ -502,17 +491,15 @@ export function CareerEntriesEditor({ careers, disabled, onChange, onImport }: C
 type CareerContentEditorProps = {
   content: CareerHistoryContent
   disabled: boolean
-  order?: readonly CareerSectionId[]
+  order: readonly CareerSectionId[]
   columnWidths?: SkillColumnWidths
   onImport?: Props['onImport']
   onChange: (update: (current: CareerHistoryContent) => CareerHistoryContent) => void
   onCareersChange: CareerEntriesEditorProps['onChange']
 }
 
-const profileSectionOrder = defaultCareerSectionOrder.filter((section) => section !== 'selfPromotion')
-
 export function CareerContentEditor({
-  content, disabled, order = profileSectionOrder, columnWidths, onImport, onChange: updateContent, onCareersChange,
+  content, disabled, order, columnWidths, onImport, onChange: updateContent, onCareersChange,
 }: CareerContentEditorProps) {
   function updateSkill(
     skillId: string,
@@ -601,30 +588,14 @@ export function CareerContentEditor({
 }
 
 export function CareerEditor({ application, disabled, onChange, onImport }: Props) {
-  const updateCareers: CareerEntriesEditorProps['onChange'] = (update, removed) => {
+  const updateCareers: CareerEntriesEditorProps['onChange'] = (update, operation) => {
     onChange((current) => {
-      const careers = current.careerHistory.careers
-      let layout = current.layout
-
-      if (removed) {
-        const projectIds = new Set(
-          'projectId' in removed
-            ? [removed.projectId]
-            : careers.find((career) => career.id === removed.careerId)?.projects.map(({ id }) => id),
-        )
-        layout = {
-          ...layout,
-          pageBreakBeforeCareerIds: 'careerId' in removed
-            ? layout.pageBreakBeforeCareerIds.filter((id) => id !== removed.careerId)
-            : layout.pageBreakBeforeCareerIds,
-          pageBreakBeforeProjectIds: layout.pageBreakBeforeProjectIds.filter((id) => !projectIds.has(id)),
-        }
-      }
+      const careers = update(current.careerHistory.careers)
 
       return {
         ...current,
-        careerHistory: { ...current.careerHistory, careers: update(careers) },
-        layout,
+        careerHistory: { ...current.careerHistory, careers },
+        layout: operation === 'remove' ? keepCareerPageBreaks(current.layout, careers) : current.layout,
       }
     })
   }
@@ -634,7 +605,7 @@ export function CareerEditor({ application, disabled, onChange, onImport }: Prop
       key={application.id}
       content={application.careerHistory}
       disabled={disabled}
-      order={application.layout.careerSectionOrder ?? defaultCareerSectionOrder}
+      order={getCareerSectionOrder(application.layout)}
       columnWidths={application.layout.skillColumnWidths}
       onImport={onImport}
       onChange={(update) => onChange((current) => ({ ...current, careerHistory: update(current.careerHistory) }))}

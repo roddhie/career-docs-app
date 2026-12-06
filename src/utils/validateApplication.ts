@@ -1,4 +1,4 @@
-import type { ApplicationDocument, CareerEntry, PersonalProfile, SkillEntry } from '../types/documents'
+import type { ApplicationDocument, CareerEntry, DocumentLayout, PersonalProfile, SkillEntry } from '../types/documents'
 import { isSkillColumnWidths } from './skillColumnWidths'
 
 type JsonObject = Record<string, unknown>
@@ -132,7 +132,7 @@ function isSectionId(value: unknown): boolean {
   )
 }
 
-function isLayout(value: unknown): boolean {
+export function isDocumentLayout(value: unknown): value is DocumentLayout {
   if (!isObject(value)) return false
 
   const order = value.careerSectionOrder
@@ -174,6 +174,6 @@ export function isApplicationDocument(
     (value.resume.blankLineBetweenEducationAndEmployment === undefined ||
       typeof value.resume.blankLineBetweenEducationAndEmployment === 'boolean') &&
     isCareerHistory(value.careerHistory) &&
-    isLayout(value.layout)
+    isDocumentLayout(value.layout)
   )
 }

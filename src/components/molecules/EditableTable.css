@@ -1,0 +1,19 @@
+.editable-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.editable-table-action-column {
+  width: var(--editor-action-width);
+}
+
+.editable-table :is(th, td).editable-table-actions {
+  padding: 2px;
+  background: #f8fafc;
+}
+
+.editable-table-actions > div {
+  display: grid;
+  gap: 2px;
+}

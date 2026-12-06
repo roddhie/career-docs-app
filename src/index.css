@@ -33,11 +33,11 @@
   --resume-history-padding-inline: 2mm;
   --editor-panel-padding: 20px;
   --editor-panel-border: 1px;
-  --skill-action-width: 33px;
+  --editor-action-width: 33px;
   --skill-cell-padding: 6px;
   /* A4本文幅にスキル表の操作列2本と編集パネルの左右の余白・罫線を加える。 */
   --workspace-content-width: calc(
-    var(--document-content-width) + 2 * (var(--skill-action-width) + var(--editor-panel-padding) + var(--editor-panel-border))
+    var(--document-content-width) + 2 * (var(--editor-action-width) + var(--editor-panel-padding) + var(--editor-panel-border))
   );
 }
 
