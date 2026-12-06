@@ -5,7 +5,7 @@
   PersonalProfile,
 } from '../types/documents'
 import InputBase from '@mui/material/InputBase'
-import { useId, useRef, useState, type CSSProperties } from 'react'
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   countResumeTextLines,
   RESUME_HISTORY_INPUT_ROWS,
@@ -15,6 +15,7 @@ import {
 import RowActionButton from './RowActionButton'
 import { CheckboxField } from './molecules/CheckboxField'
 import { DocumentMultilineField } from './molecules/DocumentMultilineField'
+import { DocumentNotice } from './molecules/DocumentNotice'
 import { LabeledTextField, type LabeledTextFieldType } from './molecules/LabeledTextField'
 import './ResumeEditor.css'
 
@@ -88,6 +89,7 @@ type EntryEditorProps = {
   entries: DatedEntry[]
   maxRows: number
   showRowCount?: boolean
+  notice?: ReactNode
   onChange: (entries: DatedEntry[]) => void
 }
 
@@ -160,6 +162,7 @@ function EntryEditor({
   entries,
   maxRows,
   showRowCount = false,
+  notice,
   onChange,
 }: EntryEditorProps) {
   const id = useId()
@@ -218,6 +221,7 @@ function EntryEditor({
           <span className="resume-entry-count">現在 {entries.length} / {maxRows}行</span>
         )}
       </h3>
+      {notice}
 
       {entries.length === 0 && (
         <div className="resume-entry-actions">
@@ -424,6 +428,13 @@ export default function ResumeEditor({
       {section === 'resume' && (
         <>
           <p>「学歴」「職歴」は印刷時に自動で追加されます。</p>
+          <p>学歴・職歴は現在 {historyCount} / {historyRowLimit}行</p>
+          {historyCount > historyRowLimit && (
+            <DocumentNotice
+              severity="error"
+              messages={`学歴・職歴は空行を含めて合計${historyRowLimit}行以内に調整してください。`}
+            />
+          )}
 
           <EntryEditor
             title="学歴"
@@ -439,22 +450,19 @@ export default function ResumeEditor({
             onChange={(entries) => onProfileChange({ employment: entries })}
           />
 
-          <p>学歴・職歴は現在 {historyCount} / {historyRowLimit}行</p>
-          {historyCount > historyRowLimit && (
-            <p role="alert">学歴・職歴は空行を含めて合計{historyRowLimit}行以内に調整してください。</p>
-          )}
-
           <EntryEditor
             title="免許・資格"
             entries={profile.qualifications}
             maxRows={RESUME_QUALIFICATION_ROWS}
             showRowCount
+            notice={profile.qualifications.length > RESUME_QUALIFICATION_ROWS && (
+              <DocumentNotice
+                severity="error"
+                messages={`免許・資格の行数を${RESUME_QUALIFICATION_ROWS}行以内に調整してください。`}
+              />
+            )}
             onChange={(entries) => onProfileChange({ qualifications: entries })}
           />
-
-          {profile.qualifications.length > RESUME_QUALIFICATION_ROWS && (
-            <p role="alert">免許・資格の行数を{RESUME_QUALIFICATION_ROWS}行以内に調整してください。</p>
-          )}
 
           {document && (
             <>

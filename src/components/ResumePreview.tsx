@@ -92,17 +92,9 @@ export default function ResumePreview({
     ...profile.employment,
   ]
 
-  // 行を切り捨てて印刷することを防ぐ。
+  // 行を切り捨てて印刷することを防ぐ。行数エラーは操作パネルに表示する。
   if (history.length > RESUME_HISTORY_INPUT_ROWS + 2 || profile.qualifications.length > RESUME_QUALIFICATION_ROWS) {
-    return (
-      <article ref={ref} className="resume-document" role="alert">
-        <p>
-          履歴書の行数上限を超えています。
-          学歴・職歴は空行を含めて入力で{RESUME_HISTORY_INPUT_ROWS}行、
-          免許・資格は{RESUME_QUALIFICATION_ROWS}行以内にしてください。
-        </p>
-      </article>
-    )
+    return null
   }
 
   const contactAddress = profile.useCurrentAddressForContact

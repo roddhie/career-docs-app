@@ -170,7 +170,9 @@ export default function App() {
   const { photoUrl, photoError, photoLoading } = useResumePhoto(directory, editingProfile.photoPath)
   const hasPhotoPath = Boolean(editingProfile.photoPath)
   const previewPhotoIssue = previewType === 'resume' && hasPhotoPath && !photoUrl
-    ? photoError || '写真を読み込んでいます。表示されてから印刷してください。'
+    ? photoError
+      ? { severity: 'error' as const, message: photoError }
+      : { severity: 'info' as const, message: '写真を読み込んでいます。表示されてから印刷してください。' }
     : null
 
   useEffect(() => {
