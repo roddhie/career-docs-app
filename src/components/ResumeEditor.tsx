@@ -170,7 +170,7 @@ function EntryEditor({
 }: EntryEditorProps) {
   const canAddEntry = entries.length < maxRows
 
-  function insertEntry(index: number, source?: DatedEntry) {
+  function insertEntry(index: number) {
     if (!canAddEntry) return
 
     const nextEntries = [...entries]
@@ -178,7 +178,6 @@ function EntryEditor({
       year: '',
       month: '',
       description: '',
-      ...source,
       id: crypto.randomUUID(),
     })
     onChange(nextEntries)
@@ -232,11 +231,11 @@ function EntryEditor({
         columns={[
           {
             key: 'year',
-            heading: '年（西暦）',
+            heading: '年',
             width: 'var(--resume-history-year-width)',
             render: (entry, index) => (
               <input
-                aria-label={`${title} ${index + 1}行目 年（西暦）`}
+                aria-label={`${title} ${index + 1}行目 年`}
                 inputMode="numeric"
                 maxLength={4}
                 value={entry.year}
@@ -297,12 +296,11 @@ function EntryEditor({
               onMove={(direction) => moveEntry(index, direction)}
             />
           ),
-          edit: (entry, index) => {
+          edit: (_, index) => {
             const rowLabel = `${title} ${index + 1}行目`
             return (
               <>
                 <RowActionButton action="add" rowLabel={`${rowLabel}の下`} disabled={!canAddEntry} onClick={() => insertEntry(index + 1)} />
-                <RowActionButton action="duplicate" rowLabel={rowLabel} disabled={!canAddEntry} onClick={() => insertEntry(index + 1, entry)} />
                 <RowActionButton action="delete" rowLabel={rowLabel} onClick={() => removeEntry(index)} />
               </>
             )
