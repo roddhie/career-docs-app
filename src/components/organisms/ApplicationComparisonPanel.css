@@ -1,0 +1,104 @@
+/**
+ * @file 比較表の列幅、行内の配置、折り返しを整え、狭い画面での横スクロールを支える。
+ */
+.application-comparison {
+  display: grid;
+  min-inline-size: 0;
+  gap: 14px;
+}
+
+.application-comparison p {
+  margin: 0;
+}
+
+.application-comparison-guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.application-comparison-table-wrap {
+  --comparison-item-width: clamp(8rem, 34vw, 12rem);
+  max-inline-size: 100%;
+  scroll-padding-inline-start: var(--comparison-item-width);
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.application-comparison-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.application-comparison-table :is(th, td) {
+  inline-size: min(13rem, 49vw);
+  min-inline-size: min(13rem, 49vw);
+  padding: 10px;
+  border-block-end: 1px solid #dbe3ef;
+  border-inline-end: 1px solid #dbe3ef;
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.application-comparison-table :is(th, td):last-child {
+  border-inline-end: 0;
+}
+
+.application-comparison-table tbody tr:last-child > * {
+  border-block-end: 0;
+}
+
+.application-comparison-table th:first-child {
+  position: sticky;
+  z-index: 1;
+  inset-inline-start: 0;
+  inline-size: var(--comparison-item-width);
+  min-inline-size: var(--comparison-item-width);
+  background: #f8fafc;
+}
+
+.application-comparison-table thead th {
+  background: #edf3ff;
+}
+
+.application-comparison-table thead :is(strong, span, small),
+.application-comparison-stage small {
+  display: block;
+}
+
+.application-comparison-table thead span,
+.application-comparison-table small {
+  color: #40546e;
+  font-weight: 400;
+}
+
+.application-comparison-table tbody td {
+  vertical-align: middle;
+}
+
+.application-comparison-table .application-comparison-item-cell {
+  padding-inline: 6px;
+  vertical-align: middle;
+}
+
+.application-comparison-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.application-comparison-item-actions {
+  display: grid;
+  gap: 2px;
+}
+
+.application-comparison-table textarea::placeholder {
+  color: #52627a;
+  opacity: 1;
+}

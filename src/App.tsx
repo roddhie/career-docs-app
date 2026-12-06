@@ -1,5 +1,5 @@
 /**
- * @file 作業フォルダと編集対象を管理し、書類・選考記録の保存や帳票の印刷を各画面につなぐ。
+ * @file 作業フォルダと編集対象を管理し、書類・選考記録・応募先比較の保存や帳票の印刷を各画面につなぐ。
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Button from '@mui/material/Button'
@@ -27,11 +27,13 @@ import { checkResumeLayout } from './utils/resumeLayout'
 import { savePhoto, loadPhoto } from './utils/photoStorage'
 import { useResumePhoto } from './hooks/useResumePhoto'
 import { useWorkspace } from './hooks/useWorkspace'
+import { useComparisonDraft } from './hooks/useComparisonDraft'
 import { listDocumentFiles, type DocumentFileItem } from './utils/workspaceStorage'
 import { findFile, writeJson } from './utils/jsonFiles'
 import { formatLocalDate } from './utils/localDate'
 import { readSelectionRecord, writeSelectionRecord } from './utils/selectionStorage'
 import { ApplicationSelectionPanel } from './components/organisms/ApplicationSelectionPanel'
+import { ApplicationComparisonPanel } from './components/organisms/ApplicationComparisonPanel'
 import { DocumentNotice } from './components/molecules/DocumentNotice'
 import { DocumentManagementPanel } from './components/organisms/DocumentManagementPanel'
 import { CreateApplicationDialog } from './components/organisms/CreateApplicationDialog'
@@ -149,7 +151,8 @@ type EditorAction =
 
 /** 画面を行き来しても入力を保持し、選択中のプロフィールまたは案件に対して操作を実行する。 */
 export default function App() {
-  const [application, setApplication] = useState(() => createApplicationFromProfile(emptyCommonProfile(), ''))
+  const [application, setApplication] = useState(/** 書類未選択時に型の揃った初期値を作る。 */ () =>
+    createApplicationFromProfile(emptyCommonProfile(), ''))
   const [hasApplication, setHasApplication] = useState(false)
   const [editingCommon, setEditingCommon] = useState(true)
   const [commonProfile, setCommonProfile] = useState(emptyCommonProfile)
@@ -171,13 +174,17 @@ export default function App() {
 
   const [screen, setScreen] = useState<WorkspaceScreen>('home')
   const previewType = screen === 'resumePreview' ? 'resume' : screen === 'careerPreview' ? 'career' : null
+  const comparison = useComparisonDraft(directory, screen === 'comparison')
+  const comparisonDirty = comparison.dirty
 
   // 現在編集中の書類の保存先。複製直後は未保存なのでnull。
   const [currentFileName, setCurrentFileName] = useState<string | null>(null)
 
   // 書類管理で選んだ項目。編集中の書類は別に保持する。
   const [selectedName, setSelectedFileName] = useState('')
-  const selectedFileName = selectedName === 'profile.json' || documentFiles.some((item) => item.fileName === selectedName)
+  const selectedFileName = selectedName === 'profile.json' || documentFiles.some(
+    /** 選択中のファイルが一覧に残っているか確認する。 */ (item) => item.fileName === selectedName,
+  )
     ? selectedName
     : ''
 
@@ -199,8 +206,8 @@ export default function App() {
       : { severity: 'info' as const, message: '写真を読み込んでいます。表示されてから印刷してください。' }
     : null
 
-  useEffect(() => {
-    if (!dirty && !commonDirty && !selectionDirty) return
+  useEffect(/** 未保存の入力がある間だけ、タブを閉じる前の確認を登録する。 */ () => {
+    if (!dirty && !commonDirty && !selectionDirty && !comparisonDirty) return
 
     /** 未保存の変更を残してタブを閉じたり再読み込みしたりする前に、ブラウザの確認を求める。 */
     function handleBeforeUnload(event: BeforeUnloadEvent) {
@@ -210,10 +217,10 @@ export default function App() {
 
     window.addEventListener('beforeunload', handleBeforeUnload)
 
-    return () => {
+    return /** 保存後や画面の破棄時に、タブを閉じる前の確認登録を解除する。 */ () => {
       window.removeEventListener('beforeunload', handleBeforeUnload)
     }
-  }, [dirty, commonDirty, selectionDirty])
+  }, [dirty, commonDirty, selectionDirty, comparisonDirty])
 
   /** ファイル操作の同時実行を防ぎ、処理中の表示とエラー通知を管理する。 */
   async function runOperation(operation: () => Promise<unknown>) {
@@ -234,7 +241,7 @@ export default function App() {
 
   /** フォルダを切り替える前に、入力の破棄を確認して旧フォルダの編集状態をリセットする。 */
   function switchFolderEditors() {
-    if ((dirty || commonDirty || selectionDirty) && !window.confirm(
+    if ((dirty || commonDirty || selectionDirty || comparisonDirty) && !window.confirm(
       '現在のフォルダでの未保存の変更を破棄して、別の保存フォルダに切り替えますか？',
     )) return false
 
@@ -244,6 +251,7 @@ export default function App() {
     resetCommonProfile()
     setCreateDialogOpen(false)
     setProfileImport(null)
+    comparison.reset()
     return true
   }
 
@@ -258,15 +266,20 @@ export default function App() {
     if (!directory) return
 
     const files = await listDocumentFiles(directory)
-    updateDocumentFiles(() => files)
+    updateDocumentFiles(/** 再列挙した書類で一覧を更新する。 */ () => files)
 
-    setSelectedFileName((current) =>
-      current === 'profile.json' || files.some((item) => item.fileName === current)
+    setSelectedFileName(/** 共通プロフィールまたは更新後も一覧にある書類の選択を保持する。 */ (current) =>
+      current === 'profile.json' || files.some(/** 選択中のファイルが残っているか確認する。 */ (item) => item.fileName === current)
         ? current
         : '',
     )
 
     setMessage('書類一覧を更新しました。入力内容は変更していません。')
+  }
+
+  /** 作業フォルダに比較データを保存し、成功時に利用者へ通知する。 */
+  async function saveComparison() {
+    if (await comparison.save()) setMessage('応募先比較を保存しました。')
   }
 
   /** 編集中の企業別書類を既存ファイルまたは新規ファイルに保存し、保存状態と一覧を更新する。 */
@@ -315,7 +328,7 @@ export default function App() {
     // 保存失敗とは区別して案内する。
     try {
       const files = await listDocumentFiles(directory)
-      updateDocumentFiles(() => files)
+      updateDocumentFiles(/** 保存後に取得した書類の一覧を反映する。 */ () => files)
       setMessage(`${targetFileName}を保存しました。`)
     } catch {
       setMessage(
@@ -330,9 +343,10 @@ export default function App() {
   function editSelection(update: (record: SelectionRecord) => SelectionRecord) {
     if (operationRunning.current || activeSelection?.status !== 'ready') return
 
-    setSelectionSession((current) => current?.status === 'ready' && current.applicationCaseId === application.applicationCaseId
-      ? { ...current, record: update(current.record), dirty: true }
-      : current)
+    setSelectionSession(/** 編集中の案件と一致する記録だけを更新する。 */ (current) =>
+      current?.status === 'ready' && current.applicationCaseId === application.applicationCaseId
+        ? { ...current, record: update(current.record), dirty: true }
+        : current)
     setMessage('応募状況を変更しました。保存してください。')
   }
 
@@ -363,7 +377,7 @@ export default function App() {
     ])
     setOverwriteDestinations([
       ...(profile ? [{ fileName: 'profile.json', label: '共通プロフィール ／ profile.json' }] : []),
-      ...files.filter((item) => item.fileName !== currentFileName),
+      ...files.filter(/** コピー元の書類を上書き先の候補から外す。 */ (item) => item.fileName !== currentFileName),
     ])
   }
 
@@ -401,7 +415,7 @@ export default function App() {
 
     try {
       const files = await listDocumentFiles(directory)
-      updateDocumentFiles(() => files)
+      updateDocumentFiles(/** 上書き後の企業名や職種を含む書類一覧を反映する。 */ () => files)
       setMessage(`${destination.companyName || '企業名未入力'}の書類（${fileName}）を上書き保存しました。`)
     } catch {
       setMessage(`${fileName}は上書き保存済みです。「一覧を更新」で書類一覧を読み直してください。`)
@@ -423,7 +437,7 @@ export default function App() {
     if (!directory || !selectedFileName || selectedFileName === 'profile.json') return
 
     const selectedFile = documentFiles.find(
-      (item) => item.fileName === selectedFileName,
+      /** 選択された削除対象のファイル情報を取得する。 */ (item) => item.fileName === selectedFileName,
     )
     if (!selectedFile) return
 
@@ -443,8 +457,8 @@ export default function App() {
     await directory.getFileHandle(selectedFile.fileName)
     await directory.removeEntry(selectedFile.fileName)
 
-    updateDocumentFiles((files) =>
-      files.filter((item) => item.fileName !== selectedFile.fileName),
+    updateDocumentFiles(/** 削除を終えた書類だけを一覧から取り除く。 */ (files) =>
+      files.filter(/** 削除したファイルとは異なる書類を残す。 */ (item) => item.fileName !== selectedFile.fileName),
     )
     setSelectedFileName('')
     if (deletingCurrent) {
@@ -460,7 +474,8 @@ export default function App() {
   ) {
     if (operationRunning.current) return
 
-    setApplication((current) => ({ ...update(current), applicationCaseId: current.applicationCaseId }))
+    setApplication(/** 更新後も現在の応募案件IDを保持する。 */ (current) =>
+      ({ ...update(current), applicationCaseId: current.applicationCaseId }))
     setDirty(true)
     setMessage('書類を変更しました。保存してください。')
   }
@@ -468,11 +483,12 @@ export default function App() {
   /** 基本情報や履歴書の入力を、選択中の共通プロフィールまたは企業別書類に反映する。 */
   function updateEditingProfile(patch: Partial<PersonalProfile>) {
     if (editingCommon) {
-      setCommonProfile((current) => ({ ...current, ...patch }))
+      setCommonProfile(/** 共通プロフィールの入力された項目だけを上書きする。 */ (current) => ({ ...current, ...patch }))
       setCommonDirty(true)
       setMessage('共通プロフィールを変更しました。保存してください。')
     } else {
-      setApplication((current) => ({ ...current, profile: { ...current.profile, ...patch } }))
+      setApplication(/** 企業別書類に含まれるプロフィールの入力された項目だけを上書きする。 */ (current) =>
+        ({ ...current, profile: { ...current.profile, ...patch } }))
       setDirty(true)
       setMessage('書類を変更しました。保存してください。')
     }
@@ -604,7 +620,7 @@ export default function App() {
   }
 
   const previewContent = useMemo(
-    () => {
+    /** 現在の編集対象から、帳票の表示とチェックに使うデータを組み立てる。 */ () => {
       const target = editingCommon
         ? getProfileDocumentContent(commonProfile, commonCareerHistory, commonLayout)
         : application
@@ -615,16 +631,16 @@ export default function App() {
   const resumePreviewRef = useRef<HTMLElement>(null)
   const [resumeLayoutErrors, setResumeLayoutErrors] = useState<string[]>([])
 
-  useEffect(() => {
+  useEffect(/** 履歴書プレビューの表示内容が変わったときにレイアウトを検査する。 */ () => {
     if (previewType !== 'resume' || (!editingCommon && !hasApplication)) return
 
     let cancelled = false
-    void document.fonts.ready.then(() => {
+    void document.fonts.ready.then(/** フォントが揃った後の帳票を検査する。 */ () => {
       if (!cancelled) {
         setResumeLayoutErrors(checkResumeLayout(previewContent.resume, resumePreviewRef.current))
       }
     })
-    return () => { cancelled = true }
+    return /** 画面を離れた後や入力が更新された後の検査結果を破棄する。 */ () => { cancelled = true }
   }, [previewType, editingCommon, hasApplication, previewContent, photoUrl])
 
   const documentCheck = previewType ? checkDocument(previewContent, previewType) : null
@@ -669,7 +685,7 @@ export default function App() {
       target === 'resumePreview' || target === 'careerPreview' || target === 'layout'
     if (opensEditor && directory && editingCommon && !commonProfileLoaded && !commonDirty) {
       const currentDirectory = directory
-      void runOperation(async () => {
+      void runOperation(/** 編集画面を初めて開くとき、保存済みの共通プロフィールを反映する。 */ async () => {
         const profile = await readCommonProfile(currentDirectory)
         if (profile) applyCommonProfile(profile)
         else setCommonProfileLoaded(true)
@@ -697,7 +713,7 @@ export default function App() {
       return
     }
 
-    void runOperation(() => applyEditorAction(action))
+    void runOperation(/** 未保存の変更がない場合は、依頼された編集対象の操作を始める。 */ () => applyEditorAction(action))
   }
 
   /** 保存または破棄の選択を反映し、書類を切り替える場合は同じ案件の選考記録も読み込む。 */
@@ -771,7 +787,7 @@ export default function App() {
   function resolveEditorAction(decision: 'save' | 'discard') {
     if (!pendingEditorAction) return
     setPendingEditorAction(null)
-    void runOperation(() => applyEditorAction(pendingEditorAction, decision))
+    void runOperation(/** 保存確認の結果を保留中の操作に渡す。 */ () => applyEditorAction(pendingEditorAction, decision))
   }
 
   const targetLabel = editingCommon
@@ -781,11 +797,11 @@ export default function App() {
   const homeGuide = (
     <>
       <p>企業別書類を新規作成するか、保存済み書類を開いてください。</p>
-      <Button type="button" variant="outlined" onClick={() => navigate('home')}>Homeへ</Button>
+      <Button type="button" variant="outlined" onClick={/** 書類を開く入口のあるHomeを表示する。 */ () => navigate('home')}>Homeへ</Button>
     </>
   )
 
-  const showToolbar = screen !== 'home' && screen !== 'documents'
+  const showToolbar = screen !== 'home' && screen !== 'documents' && screen !== 'comparison'
   const selectionScreen = screen === 'selection'
   const editingControls = showToolbar && (
     <div className="workspace-toolbar">
@@ -794,7 +810,7 @@ export default function App() {
         value={editingCommon ? 'profile.json' : currentFileName ?? 'draft'}
         files={documentFiles}
         disabled={busy}
-        onChange={(value) => requestEditorAction(value === 'profile.json'
+        onChange={/** 選んだ共通プロフィールまたは企業別書類への切り替えを依頼する。 */ (value) => requestEditorAction(value === 'profile.json'
           ? { kind: 'profile' }
           : { kind: 'document', fileName: value })}
       />
@@ -803,16 +819,19 @@ export default function App() {
           type="button"
           variant="contained"
           disabled={busy || !directory || (selectionScreen ? !selectionDirty : !hasEditingTarget)}
-          onClick={() => void runOperation(selectionScreen ? saveSelectionFromToolbar : editingCommon ? saveCommonProfile : saveApplication)}
+          onClick={/** 表示中の画面と編集対象に応じた保存処理を実行する。 */ () =>
+            void runOperation(selectionScreen ? saveSelectionFromToolbar : editingCommon ? saveCommonProfile : saveApplication)}
         >
           {selectionScreen ? '応募状況を保存' : editingCommon ? '共通プロフィールを保存' : '編集中の書類を保存'}
         </Button>
         {editingCommon ? (
-          <Button type="button" variant="outlined" disabled={busy} onClick={() => requestEditorAction({ kind: 'create' })}>
+          <Button type="button" variant="outlined" disabled={busy}
+            onClick={/** 共通プロフィールを使う書類の新規作成を依頼する。 */ () => requestEditorAction({ kind: 'create' })}>
             企業別書類を新規作成
           </Button>
         ) : (
-          <Button type="button" variant="outlined" disabled={busy} onClick={() => navigate('documents')}>書類の管理</Button>
+          <Button type="button" variant="outlined" disabled={busy}
+            onClick={/** 編集中の書類を維持したまま書類管理に移る。 */ () => navigate('documents')}>書類の管理</Button>
         )}
         {selectionScreen && selectionDirty && <span>未保存の変更があります</span>}
       </div>
@@ -837,19 +856,20 @@ export default function App() {
           connection={connection}
           pickerSupported={supported}
           busy={busy}
-          onEditProfile={() => requestEditorAction({ kind: 'profile', screen: 'basic' })}
-          onCreate={() => requestEditorAction({ kind: 'create' })}
-          onOpen={() => {
+          onEditProfile={/** 共通プロフィールに切り替え、基本情報を表示する。 */ () => requestEditorAction({ kind: 'profile', screen: 'basic' })}
+          onCreate={/** Homeから企業別書類の新規作成を依頼する。 */ () => requestEditorAction({ kind: 'create' })}
+          onOpen={/** 保存済み書類を選べる編集画面に移動し、フォルダ未接続時は接続を案内する。 */ () => {
             if (directory) {
               navigate('basic')
               setMessage('「編集中の書類」から保存済みの書類を選んでください。')
             } else setMessage('「フォルダを選択する」で、保存済み書類のフォルダを接続してください。')
           }}
-          onSelectFolder={() => void runOperation(selectDirectory)}
-          onReconnect={() => void runOperation(async () => {
-            setMessage('')
-            await reconnectWorkspace()
-          })}
+          onSelectFolder={/** Homeから作業フォルダの選択を開始する。 */ () => void runOperation(selectDirectory)}
+          onReconnect={/** 保存済み作業フォルダへの再接続を開始する。 */ () =>
+            void runOperation(/** 古い通知を消してフォルダに再接続する。 */ async () => {
+              setMessage('')
+              await reconnectWorkspace()
+            })}
         />
       )
       break
@@ -864,13 +884,13 @@ export default function App() {
           currentFileName={currentFileName}
           selectedFileName={selectedFileName}
           documentFiles={documentFiles}
-          onSave={() => void runOperation(saveApplication)}
+          onSave={/** 一覧の選択にかかわらず、編集対象の企業別書類を保存する。 */ () => void runOperation(saveApplication)}
           onDuplicate={duplicateApplication}
-          onCreateFromProfile={() => requestEditorAction({ kind: 'create' })}
-          onOverwriteOther={() => void runOperation(chooseOverwriteDestination)}
+          onCreateFromProfile={/** 共通プロフィールを選んだ状態から企業別書類の新規作成を依頼する。 */ () => requestEditorAction({ kind: 'create' })}
+          onOverwriteOther={/** 編集中の内容をコピーする別ファイルの候補を表示する。 */ () => void runOperation(chooseOverwriteDestination)}
           onSelectFile={setSelectedFileName}
-          onDelete={() => void runOperation(deleteSelectedApplication)}
-          onRefresh={() => void runOperation(refreshDocumentFiles)}
+          onDelete={/** 一覧で選んだ企業別書類の削除を依頼する。 */ () => void runOperation(deleteSelectedApplication)}
+          onRefresh={/** 作業フォルダの書類を再列挙する。 */ () => void runOperation(refreshDocumentFiles)}
         />
       )
       break
@@ -888,16 +908,52 @@ export default function App() {
       ) : activeSelection?.status === 'error' ? (
         <>
           <DocumentNotice severity="error" messages={`${targetLabel}の選考記録を読み込めませんでした。${activeSelection.message}`} />
-          <Button type="button" variant="outlined" disabled={busy || !directory} onClick={() => void runOperation(async () => {
-            if (directory) setSelectionSession(await loadSelection(directory, application.applicationCaseId))
-          })}>選考記録を読み込み直す</Button>
+          <Button type="button" variant="outlined" disabled={busy || !directory}
+            onClick={/** 読み込みに失敗した選考記録の再取得を依頼する。 */ () =>
+              void runOperation(/** 編集中の案件の記録を作業フォルダから読み込む。 */ async () => {
+                if (directory) setSelectionSession(await loadSelection(directory, application.applicationCaseId))
+              })}>選考記録を読み込み直す</Button>
         </>
       ) : (
         <>
           <p>保存済みの応募案件は「編集中の書類」で選べます。新しく始める場合は企業別書類を作成してください。</p>
-          {!directory && <Button type="button" variant="outlined" onClick={() => navigate('home')}>Homeで作業フォルダを接続</Button>}
+          {!directory && <Button type="button" variant="outlined"
+            onClick={/** 作業フォルダを接続できるHomeを開く。 */ () => navigate('home')}>Homeで作業フォルダを接続</Button>}
         </>
       )
+      break
+    case 'comparison':
+      if (!directory) {
+        content = (
+          <>
+            <p>応募先を比較するには、Homeで作業フォルダを接続してください。</p>
+            <Button type="button" variant="outlined" onClick={/** 作業フォルダを接続できる画面を開く。 */ () => navigate('home')}>Homeへ</Button>
+          </>
+        )
+      } else if (comparison.draft.status === 'error') {
+        content = (
+          <>
+            <DocumentNotice severity="error" messages={`応募先比較を読み込めませんでした。${getErrorMessage(comparison.draft.error)}`} />
+            <Button type="button" variant="outlined" onClick={comparison.reset}>応募先比較を読み込み直す</Button>
+          </>
+        )
+      } else if (comparison.draft.status === 'ready') {
+        content = (
+          <ApplicationComparisonPanel
+            directory={directory}
+            files={documentFiles}
+            data={comparison.draft.data}
+            pendingStage={selectionDirty && activeSelection?.status === 'ready' ? activeSelection.record : undefined}
+            dirty={comparisonDirty}
+            busy={busy}
+            onChange={comparison.edit}
+            onSave={/** 保存操作を他のファイル操作と同じ手順で実行する。 */ () => void runOperation(saveComparison)}
+            onOpenHome={/** 企業別書類を作成できるHomeを開く。 */ () => navigate('home')}
+          />
+        )
+      } else {
+        content = <p role="status">応募先比較を読み込んでいます…</p>
+      }
       break
     case 'layout':
       content = hasEditingTarget ? (
@@ -910,9 +966,9 @@ export default function App() {
             blankLineEnabled={resumeEditorProps.blankLineEnabled}
             editingCommon={editingCommon}
             disabled={busy}
-            onChange={(update) => {
-              if (editingCommon) editCommonDocument((current) => ({ ...current, layout: update(current.layout) }))
-              else editApplication((current) => ({ ...current, layout: update(current.layout) }))
+            onChange={/** レイアウト設定を、現在の編集対象に反映する。 */ (update) => {
+              if (editingCommon) editCommonDocument(/** 共通プロフィールのレイアウトだけを更新する。 */ (current) => ({ ...current, layout: update(current.layout) }))
+              else editApplication(/** 企業別書類のレイアウトだけを更新する。 */ (current) => ({ ...current, layout: update(current.layout) }))
             }}
           />
         </>
@@ -975,8 +1031,9 @@ export default function App() {
                       photoError={photoError}
                       busy={busy}
                       common={editingCommon}
-                      onSelectPhoto={(file) => void runOperation(() => selectPhoto(file))}
-                      onRemovePhoto={() => updateEditingProfile({ photoPath: null })}
+                      onSelectPhoto={/** 選ばれた写真の取り込み処理を始める。 */ (file) =>
+                        void runOperation(/** 受け取った写真を作業フォルダに保存する。 */ () => selectPhoto(file))}
+                      onRemovePhoto={/** 編集対象の顔写真の参照を解除する。 */ () => updateEditingProfile({ photoPath: null })}
                     />
                   </>
                 )}
@@ -989,24 +1046,27 @@ export default function App() {
                     order={getCareerSectionOrder(commonLayout, false)}
                     columnWidths={commonLayout.skillColumnWidths}
                     disabled={busy}
-                    onChange={(update) => editCommonDocument((current) => ({
-                      ...current,
-                      careerHistory: update(current.careerHistory),
-                    }))}
-                    onCareersChange={(update, operation) => editCommonDocument((current) => {
-                      const careers = update(current.careerHistory.careers)
-                      return {
-                        careerHistory: { ...current.careerHistory, careers },
-                        layout: operation === 'remove' ? keepCareerPageBreaks(current.layout, careers) : current.layout,
-                      }
-                    })}
+                    onChange={/** 職務経歴書の入力を共通プロフィールに反映する。 */ (update) =>
+                      editCommonDocument(/** 共通プロフィールの職務経歴だけを更新する。 */ (current) => ({
+                        ...current,
+                        careerHistory: update(current.careerHistory),
+                      }))}
+                    onCareersChange={/** 共通プロフィールの職歴や案件の操作を処理する。 */ (update, operation) =>
+                      editCommonDocument(/** 並びや内容を更新し、削除時は不要になった改ページ指定も除く。 */ (current) => {
+                        const careers = update(current.careerHistory.careers)
+                        return {
+                          careerHistory: { ...current.careerHistory, careers },
+                          layout: operation === 'remove' ? keepCareerPageBreaks(current.layout, careers) : current.layout,
+                        }
+                      })}
                   />
                 ) : (
                   <CareerEditor
                     application={application}
                     disabled={busy}
                     onChange={editApplication}
-                    onImport={(request) => void runOperation(() => openProfileImport(request))}
+                    onImport={/** 職歴・案件の取り込み操作を受け付ける。 */ (request) =>
+                      void runOperation(/** 共通プロフィールから選ぶダイアログを開く。 */ () => openProfileImport(request))}
                   />
                 ))}
               </div>
@@ -1029,7 +1089,7 @@ export default function App() {
       {createDialogOpen && (
         <CreateApplicationDialog
           careers={commonCareerHistory.careers}
-          onClose={() => setCreateDialogOpen(false)}
+          onClose={/** 新規作成ダイアログを閉じる。 */ () => setCreateDialogOpen(false)}
           onCreate={createFromCommonProfile}
         />
       )}
@@ -1037,7 +1097,7 @@ export default function App() {
         <ImportFromProfileDialog
           {...profileImport.request}
           careers={profileImport.careers}
-          onClose={() => setProfileImport(null)}
+          onClose={/** 職歴・案件の取り込みダイアログを閉じる。 */ () => setProfileImport(null)}
         />
       )}
       {overwriteDestinations && (
@@ -1046,10 +1106,10 @@ export default function App() {
           sourceFileName={currentFileName}
           destinations={overwriteDestinations}
           commonDirty={commonDirty}
-          onClose={() => setOverwriteDestinations(null)}
-          onOverwrite={(fileName) => {
+          onClose={/** 上書き先選択ダイアログを閉じる。 */ () => setOverwriteDestinations(null)}
+          onOverwrite={/** 上書き先の決定を受け取り、ダイアログを閉じて保存を開始する。 */ (fileName) => {
             setOverwriteDestinations(null)
-            void runOperation(() => overwriteOtherFile(fileName))
+            void runOperation(/** 選択されたファイルに編集中の内容をコピーする。 */ () => overwriteOtherFile(fileName))
           }}
         />
       )}
@@ -1057,9 +1117,9 @@ export default function App() {
         <UnsavedChangesDialog
           targetLabel={targetLabel}
           canSave={directory !== null}
-          onCancel={() => setPendingEditorAction(null)}
-          onDiscard={() => resolveEditorAction('discard')}
-          onSave={() => resolveEditorAction('save')}
+          onCancel={/** 保留中の編集対象切り替えを取り消す。 */ () => setPendingEditorAction(null)}
+          onDiscard={/** 入力を破棄して保留中の操作を再開する。 */ () => resolveEditorAction('discard')}
+          onSave={/** 入力を保存して保留中の操作を再開する。 */ () => resolveEditorAction('save')}
         />
       )}
     </DocumentWorkspaceTemplate>
