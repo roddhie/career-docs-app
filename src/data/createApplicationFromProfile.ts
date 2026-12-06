@@ -1,12 +1,13 @@
 import type {
   ApplicationDocument,
-  CareerEntry,
   PersonalProfile,
+  ProfileCareerHistory,
 } from '../types/documents'
+import { createDocumentLayout } from './documentLayout'
 
 export function getProfileDocumentContent(
   profile: PersonalProfile,
-  careers: CareerEntry[],
+  careerHistory: ProfileCareerHistory,
   now = new Date(),
 ): Pick<ApplicationDocument, 'profile' | 'documentDate' | 'resume' | 'careerHistory' | 'layout'> {
   const documentDate = [
@@ -25,34 +26,18 @@ export function getProfileDocumentContent(
     },
 
     careerHistory: {
-      summary: '',
-      skills: [],
-      careers,
+      ...careerHistory,
       selfPromotion: '',
     },
 
-    layout: {
-      resumeTemplate: 'mhlw-a4',
-      resumeTemplateVersion: 1,
-      careerTemplate: 'standard-a4',
-      careerTemplateVersion: 1,
-      careerSectionOrder: [
-        'summary',
-        'skills',
-        'careers',
-        'selfPromotion',
-      ],
-      pageBreakBeforeSectionIds: [],
-      pageBreakBeforeCareerIds: [],
-      pageBreakBeforeProjectIds: [],
-    },
+    layout: createDocumentLayout(),
   }
 }
 
 export function createApplicationFromProfile(
   profile: PersonalProfile,
   companyName: string,
-  careers: CareerEntry[] = [],
+  careerHistory: ProfileCareerHistory = { summary: '', skills: [], careers: [] },
 ): ApplicationDocument {
   const now = new Date()
   const timestamp = now.toISOString()
@@ -64,6 +49,6 @@ export function createApplicationFromProfile(
     createdAt: timestamp,
     updatedAt: timestamp,
     status: 'draft',
-    ...getProfileDocumentContent(structuredClone(profile), structuredClone(careers), now),
+    ...getProfileDocumentContent(structuredClone(profile), structuredClone(careerHistory), now),
   }
 }

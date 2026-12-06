@@ -1,4 +1,5 @@
 import SkillsTable from './SkillsTable'
+import { defaultCareerSectionOrder } from '../data/documentLayout'
 import type {
   CareerHistoryContent,
   CareerSectionId,
@@ -194,7 +195,7 @@ export default function CareerPreview({
         </div>
       </header>
 
-      {layout.careerSectionOrder.map((sectionId) => {
+      {(layout.careerSectionOrder ?? defaultCareerSectionOrder).map((sectionId) => {
         const firstCareer = content.careers[0]
 
         const breakBeforeFirstCareer =

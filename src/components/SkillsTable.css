@@ -53,7 +53,7 @@
   width: calc(var(--document-content-width) + 2 * var(--skill-action-width));
 }
 
-.skills-table-editable th:not(.skill-action-cell) {
+.career-skills-table th:not(.skill-action-cell) {
   position: relative;
 }
 

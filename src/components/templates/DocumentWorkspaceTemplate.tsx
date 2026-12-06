@@ -1,61 +1,52 @@
-import type { ReactNode } from 'react'
-import { EditorTabPanel, EditorTabs, type EditorTab } from '../molecules/EditorTabs'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { WorkspaceSidebar, type WorkspaceScreen } from '../organisms/WorkspaceSidebar'
+import './DocumentWorkspaceTemplate.css'
 
-type DocumentWorkspaceTemplateProps = {
-  activeTab: EditorTab
-  onTabChange: (tab: EditorTab) => void
-  busy: boolean
-  directoryPickerSupported: boolean
-  statusMessage: string
-  documentManagement: ReactNode
-  tabPanels: Record<EditorTab, ReactNode>
-  previewDocument: ReactNode
+const titles: Record<WorkspaceScreen, string> = {
+  home: '履歴書・職務経歴書の作成',
+  basic: '基本情報',
+  resume: '履歴書の編集',
+  career: '職務経歴書の編集',
+  resumePreview: '履歴書プレビュー',
+  careerPreview: '職務経歴書プレビュー',
+  folder: 'フォルダ設定',
+  layout: 'レイアウト設定',
+  documents: '保存済み書類',
 }
 
-export function DocumentWorkspaceTemplate({
-  activeTab,
-  onTabChange,
-  busy,
-  directoryPickerSupported,
-  statusMessage,
-  documentManagement,
-  tabPanels,
-  previewDocument,
-}: DocumentWorkspaceTemplateProps) {
+type Props = {
+  screen: WorkspaceScreen
+  onNavigate: (screen: WorkspaceScreen) => void
+  busy: boolean
+  statusMessage: string
+  children: ReactNode
+  previewDocument?: ReactNode
+}
+
+export function DocumentWorkspaceTemplate({ screen, onNavigate, busy, statusMessage, children, previewDocument }: Props) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  const previousScreen = useRef(screen)
+
+  useEffect(() => {
+    if (previousScreen.current !== screen) heading.current?.focus()
+    previousScreen.current = screen
+  }, [screen])
+
   return (
-    <main data-active-tab={activeTab}>
-      <h1>履歴書・職務経歴書の作成</h1>
-
-      {!directoryPickerSupported && (
-        <p role="alert">
-          このブラウザはフォルダ選択に対応していません。
-          ChromeでローカルURLを開いてください。
-        </p>
-      )}
-
-      {documentManagement}
-
-      <p role="status">{statusMessage}</p>
-
-      <EditorTabs activeTab={activeTab} onChange={onTabChange} disabled={busy} />
-
-      <EditorTabPanel tab="basic" activeTab={activeTab}>
-        {tabPanels.basic}
-      </EditorTabPanel>
-
-      <EditorTabPanel tab="resume" activeTab={activeTab}>
-        {tabPanels.resume}
-      </EditorTabPanel>
-
-      <EditorTabPanel tab="career" activeTab={activeTab}>
-        {tabPanels.career}
-      </EditorTabPanel>
-
-      <EditorTabPanel tab="preview" activeTab={activeTab}>
-        {tabPanels.preview}
-      </EditorTabPanel>
-
-      {previewDocument}
-    </main>
+    <div className="workspace-shell">
+      <WorkspaceSidebar screen={screen} busy={busy} onNavigate={onNavigate} />
+      <main className="workspace-main" data-screen={screen}>
+        <div className="workspace-ui">
+          <h1 ref={heading} tabIndex={-1}>{titles[screen]}</h1>
+          <p className="workspace-status" role="status">{statusMessage}</p>
+          {children}
+        </div>
+        {previewDocument && (
+          <div className="workspace-preview workspace-scroll" role="region" aria-label={titles[screen]} tabIndex={0}>
+            {previewDocument}
+          </div>
+        )}
+      </main>
+    </div>
   )
 }

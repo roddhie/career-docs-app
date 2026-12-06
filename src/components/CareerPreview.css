@@ -105,10 +105,6 @@
     padding: 0;
   }
 
-   main > :not(.career-document):not(.resume-document) {
-    display: none !important;
-  }
-
   .career-document {
     margin: 0;
     padding: 0;

@@ -80,6 +80,8 @@ export type CareerHistoryContent = {
   selfPromotion: string
 }
 
+export type ProfileCareerHistory = Omit<CareerHistoryContent, 'selfPromotion'>
+
 export type CareerSectionId =
   | 'summary'
   | 'skills'
@@ -98,7 +100,8 @@ export type DocumentLayout = {
   skillColumnWidths?: SkillColumnWidths
 
   // この配列の順番で職務経歴書の各セクションを表示する。
-  careerSectionOrder: CareerSectionId[]
+  careerSectionOrder?: CareerSectionId[]
+  blankLineBetweenEducationAndEmployment?: boolean
 
   // 指定したセクション・職歴・プロジェクトの直前で改ページする。
   pageBreakBeforeSectionIds: CareerSectionId[]
@@ -113,6 +116,8 @@ export type ProfileFile = {
   profile: PersonalProfile
   // 旧形式の profile.json にはこの項目がない。
   careers?: CareerEntry[]
+  summary?: string
+  skills?: SkillEntry[]
 }
 
 // 応募先ごとに保存するJSONの形式。

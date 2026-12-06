@@ -4,7 +4,6 @@
   DatedEntry,
   PersonalProfile,
 } from '../types/documents'
-import Button from '@mui/material/Button'
 import InputBase from '@mui/material/InputBase'
 import { useId, useRef, useState, type CSSProperties } from 'react'
 import {
@@ -336,7 +335,8 @@ export default function ResumeEditor({
   onProfileChange,
   document,
 }: ResumeEditorProps) {
-  const blankLineEnabled = document?.application.resume.blankLineBetweenEducationAndEmployment ?? false
+  const blankLineEnabled = document?.application.layout.blankLineBetweenEducationAndEmployment
+    ?? document?.application.resume.blankLineBetweenEducationAndEmployment ?? false
   const blankLineCount = blankLineEnabled ? 1 : 0
   const historyRowLimit = RESUME_HISTORY_INPUT_ROWS
   const historyCount = profile.education.length + profile.employment.length + blankLineCount
@@ -439,35 +439,7 @@ export default function ResumeEditor({
             onChange={(entries) => onProfileChange({ employment: entries })}
           />
 
-          <div className="resume-history-options">
-            <span>学歴・職歴は現在 {historyCount} / {historyRowLimit}行</span>
-            {document && (
-              <Button
-                className="resume-history-gap-toggle"
-                type="button"
-                variant={blankLineEnabled ? 'contained' : 'outlined'}
-                startIcon={
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M5 21V4m0 1h14l-3 4 3 4H5" />
-                  </svg>
-                }
-                aria-pressed={blankLineEnabled}
-                disabled={!blankLineEnabled && historyCount >= historyRowLimit}
-                onClick={() =>
-                  document.onChange((current) => ({
-                    ...current,
-                    resume: {
-                      ...current.resume,
-                      blankLineBetweenEducationAndEmployment:
-                        !current.resume.blankLineBetweenEducationAndEmployment,
-                    },
-                  }))
-                }
-              >
-                学歴と職歴の間を1行空ける
-              </Button>
-            )}
-          </div>
+          <p>学歴・職歴は現在 {historyCount} / {historyRowLimit}行</p>
           {historyCount > historyRowLimit && (
             <p role="alert">学歴・職歴は空行を含めて合計{historyRowLimit}行以内に調整してください。</p>
           )}

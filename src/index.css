@@ -35,7 +35,6 @@
   --editor-panel-border: 1px;
   --skill-action-width: 33px;
   --skill-cell-padding: 6px;
-  --workspace-gutter: 16px;
   /* A4本文幅にスキル表の操作列2本と編集パネルの左右の余白・罫線を加える。 */
   --workspace-content-width: calc(
     var(--document-content-width) + 2 * (var(--skill-action-width) + var(--editor-panel-padding) + var(--editor-panel-border))
@@ -76,6 +75,7 @@ h1 {
 }
 
 fieldset:where(:not(.MuiOutlinedInput-notchedOutline)) {
+  min-inline-size: 0;
   margin: 24px 0;
   padding: var(--editor-panel-padding);
   border: var(--editor-panel-border) solid #cbd5e1;
@@ -121,19 +121,6 @@ textarea:where(:not(.MuiInputBase-input)) {
   gap: 12px;
 }
 
-.document-management-context {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 24px;
-  margin-block: 16px;
-  overflow-wrap: anywhere;
-}
-
-.document-management-context > p {
-  margin: 0;
-}
-
 .entry-editor {
   margin: 28px 0;
 }
@@ -143,77 +130,9 @@ textarea:where(:not(.MuiInputBase-input)) {
   padding: 16px;
 }
 
-.editor-tabs {
-  padding: 12px 0;
-}
-
-.editor-tabs .MuiTabs-list {
-  gap: 8px;
-}
-
-.editor-tabs .MuiTab-root {
-  min-inline-size: 0;
-  padding-inline: 4px;
-  border-radius: 6px;
-  background: white;
-  color: #1d4ed8;
-  overflow-wrap: anywhere;
-}
-
-.editor-tabs .MuiTab-root.Mui-selected {
-  background: #1d4ed8;
-  color: white;
-  font-weight: bold;
-}
-
-.editor-tabs .MuiTab-root.Mui-disabled {
-  opacity: 0.5;
-}
-
-.editor-tabs .MuiTab-root:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: -4px;
-}
-
 .MuiButton-root:focus-visible {
   outline: 3px solid #172033;
   outline-offset: 3px;
-}
-
-@media screen {
-  #root {
-    min-inline-size: calc(var(--workspace-content-width) + 2 * var(--workspace-gutter));
-    padding-inline: var(--workspace-gutter);
-  }
-
-  main[data-active-tab] {
-    inline-size: var(--workspace-content-width);
-  }
-
-  main[data-active-tab] fieldset:where(:not(.MuiOutlinedInput-notchedOutline)) {
-    min-inline-size: 0;
-  }
-
-  /* 長い入力画面でも、タブを切り替えやすくする */
-  .editor-tabs {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    background: #f5f7fa;
-    border-bottom: 1px solid #cbd5e1;
-  }
-
-  /* 編集中は、印刷用の書類を画面に表示しない */
-  main:not([data-active-tab="preview"]) > .career-document,
-  main:not([data-active-tab="preview"]) > .resume-document {
-    display: none;
-  }
-}
-
-@media print {
-  .editor-tabs {
-    display: none !important;
-  }
 }
 
 .document-check {

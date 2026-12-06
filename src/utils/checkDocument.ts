@@ -179,8 +179,8 @@ export function checkDocument(
       warnIfEmpty(resume.personalRequests, '本人希望欄')
     }
   } else {
+    warnIfEmpty(careerHistory.summary, '職務要約')
     if (companyName !== undefined) {
-      warnIfEmpty(careerHistory.summary, '職務要約')
       warnIfEmpty(careerHistory.selfPromotion, '自己PR')
     }
 

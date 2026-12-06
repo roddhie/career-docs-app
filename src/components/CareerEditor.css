@@ -94,7 +94,10 @@
   --document-line-height: var(--career-detail-line-height);
 }
 
-.career-editor > .document-multiline-field {
+.career-editor-section > .document-multiline-field {
   padding-inline: 2px;
-  margin-block-end: 20px;
+}
+
+.career-editor-section + .career-editor-section {
+  margin-block-start: 24px;
 }
