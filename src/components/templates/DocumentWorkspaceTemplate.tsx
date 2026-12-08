@@ -13,7 +13,6 @@ const titles: Record<WorkspaceScreen, string> = {
   resumePreview: '履歴書プレビュー',
   careerPreview: '職務経歴書プレビュー',
   layout: 'レイアウト設定',
-  documents: '書類管理',
   selection: '応募状況',
   comparison: '応募先比較',
 }

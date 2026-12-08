@@ -125,7 +125,7 @@ export function ApplicationComparisonPanel({ directory, files, data, pendingStag
         </div>
       )}
       {files.some(/** 比較情報を取得できない書類があるか確認する。 */ (file) => !file.caseDetails) && (
-        <p>読み込めない書類があります。「書類管理」で保存済みの書類を確認してください。</p>
+        <p>読み込めない書類があります。Homeの「書類の管理・保存」で保存済みの書類を確認してください。</p>
       )}
       {data.items.length === 0 && <p>「比較項目を追加」から、比べたい項目を登録できます。</p>}
 
