@@ -1,3 +1,4 @@
+/** @file 職務経歴書の編集画面で、紙面の幅に合わせた入力欄と職歴・案件のグリッドを配置する。 */
 .career-editor {
   --document-line-height: var(--career-line-height);
   --document-input-rows: 4;
@@ -64,7 +65,10 @@
 .career-project-details {
   --document-text-width: var(--career-detail-value-text-width);
   --document-input-rows: 2;
-  grid-template-columns: repeat(2, calc(var(--document-text-width) + 2 * var(--career-field-padding)));
+  /* 本文幅に入力欄の内側余白とグリッドセルの余白を足し、隣のセルと重ならないようにする。 */
+  grid-template-columns: repeat(2, minmax(0, calc(
+    var(--document-text-width) + 2 * (var(--document-input-padding-inline) + var(--career-field-padding))
+  )));
   background: white;
 }
 
