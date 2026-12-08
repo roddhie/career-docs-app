@@ -1,7 +1,8 @@
 /**
- * @file 作業フォルダの選択・記憶・再接続と、書類一覧や比較画面に必要な案件情報の取得を担当する。
+ * @file 作業フォルダの接続と、企業別書類の保存名の決定・書類一覧の取得を担当する。
  */
 import { linkApplication } from '../data/applicationSelection'
+import { findFile } from './jsonFiles'
 import { isApplicationDocument } from './validateApplication'
 
 type PermissionOptions = { mode: 'readwrite' }
@@ -120,7 +121,34 @@ export async function connectRememberedWorkspace(
   }
 }
 
-/** 企業別書類の表示用ラベルと、応募案件のID・企業名・職種を取得する。 */
+/** 入力された企業名や役職を、長さと禁止文字を考慮したファイル名の一部に整える。 */
+function applicationFileNamePart(value: string, fallback: string) {
+  const safeValue = value.trim().replace(/[<>:"/\\|?*]|\p{Cc}/gu, '-').replace(/^\.+|[. ]+$/g, '')
+  // 日本語を含む場合も、2項目と連番を合わせてファイル名の長さの上限に収める。
+  const bytes = new Uint8Array(110)
+  const { written } = new TextEncoder().encodeInto(safeValue, bytes)
+  return new TextDecoder().decode(bytes.subarray(0, written)).replace(/[. ]+$/g, '') || fallback
+}
+
+/** 新規保存時に企業名と役職から名前を作り、既存ファイルやフォルダと重複する場合は連番を付ける。 */
+export async function availableApplicationFileName(directory: FileSystemDirectoryHandle, companyName: string, jobTitle: string) {
+  const company = applicationFileNamePart(companyName, '企業名未入力')
+  const role = applicationFileNamePart(jobTitle, '役職未入力')
+  const name = `${company}_${role}`
+  const stem = /^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])\./i.test(name) ? `_${name}` : name
+
+  for (let number = 1; ; number += 1) {
+    const fileName = `${stem}${number === 1 ? '' : `_${number}`}.json`
+    try {
+      if (!await findFile(directory, fileName)) return fileName
+    } catch (error) {
+      // 同名のフォルダも使用済みとして扱う。
+      if (!(error instanceof DOMException && error.name === 'TypeMismatchError')) throw error
+    }
+  }
+}
+
+/** 新旧の保存名に対応し、企業別書類のラベルと応募案件の情報を取得する。 */
 export async function listDocumentFiles(
   directory: FileSystemDirectoryHandle,
 ): Promise<DocumentFileItem[]> {
@@ -129,11 +157,11 @@ export async function listDocumentFiles(
   for await (const entry of directory.values()) {
     if (entry.kind !== 'file') continue
 
-    const isDocumentFile =
+    const legacyName =
       entry.name === 'application.json' ||
       /^application-[a-zA-Z0-9-]+\.json$/.test(entry.name)
 
-    if (!isDocumentFile) continue
+    if (!legacyName && !/^.+_.+\.json$/.test(entry.name)) continue
 
     let label = `${entry.name}（読込不可）`
     let caseDetails: DocumentCase | undefined
@@ -155,6 +183,8 @@ export async function listDocumentFiles(
       // 読込操作時にエラーを表示する。
     }
 
+    // 新形式と同じ名前の付け方をした無関係なJSONは一覧に含めない。
+    if (!legacyName && !caseDetails) continue
     items.push({
       fileName: entry.name,
       label,

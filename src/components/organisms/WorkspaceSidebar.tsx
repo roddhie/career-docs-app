@@ -7,7 +7,7 @@ import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemButton from '@mui/material/ListItemButton'
 
-export type WorkspaceScreen = 'home' | 'basic' | 'resume' | 'career' | 'resumePreview' | 'careerPreview' | 'layout' | 'documents' | 'selection' | 'comparison'
+export type WorkspaceScreen = 'home' | 'basic' | 'resume' | 'career' | 'resumePreview' | 'careerPreview' | 'layout' | 'selection' | 'comparison'
 
 type Props = {
   screen: WorkspaceScreen
@@ -89,7 +89,6 @@ export function WorkspaceSidebar({ screen, busy, onNavigate }: Props) {
       <nav id="workspace-navigation" aria-label="画面の移動" data-mobile-open={mobileOpen}>
         <List disablePadding>
           {item('home', 'Home')}
-          {item('documents', '書類管理')}
           {item('basic', '基本情報')}
           {item('resume', '履歴書')}
           {item('career', '職務経歴書')}

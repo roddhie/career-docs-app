@@ -1,3 +1,5 @@
+/** @file Home画面にフォルダ接続、書類管理、編集への入口を配置する。 */
+import type { ReactNode } from 'react'
 import Button from '@mui/material/Button'
 import type { WorkspaceConnection } from '../../utils/workspaceStorage'
 import { WorkspaceFolderStatus } from './WorkspaceFolderStatus'
@@ -6,6 +8,7 @@ type Props = {
   connection: WorkspaceConnection
   pickerSupported: boolean
   busy: boolean
+  children: ReactNode
   onEditProfile: () => void
   onCreate: () => void
   onOpen: () => void
@@ -13,8 +16,9 @@ type Props = {
   onReconnect: () => void
 }
 
+/** フォルダ接続欄の下に書類管理を表示し、編集画面を開く操作も提供する。 */
 export function WorkspaceHome({
-  connection, pickerSupported, busy, onEditProfile, onCreate, onOpen, onSelectFolder, onReconnect,
+  connection, pickerSupported, busy, children, onEditProfile, onCreate, onOpen, onSelectFolder, onReconnect,
 }: Props) {
   return (
     <div className="workspace-home">
@@ -36,6 +40,7 @@ export function WorkspaceHome({
       {connection.status === 'connected' && connection.rememberFailed && (
         <p role="alert">ブラウザへの記憶に失敗したため、次回は保存先を確認してください。</p>
       )}
+      {children}
       <div className="workspace-home-actions">
         <section>
           <p>基本情報、資格、職歴、技術・スキルを登録します。</p>
