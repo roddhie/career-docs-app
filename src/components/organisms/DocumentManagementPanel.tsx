@@ -2,14 +2,13 @@
  * @file 書類の選択欄に編集対象と未保存状態を表示し、対象に応じた操作を提供する。
  */
 import { useId } from 'react'
-import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
 import FormControl from '@mui/material/FormControl'
 import InputLabel from '@mui/material/InputLabel'
 import MenuItem from '@mui/material/MenuItem'
 import Select from '@mui/material/Select'
 import type { DocumentFileItem } from '../../utils/workspaceStorage'
+import { EditingTargetValue } from '../molecules/EditingTargetValue'
 
 type DocumentManagementPanelProps = {
   busy: boolean
@@ -60,23 +59,21 @@ export function DocumentManagementPanel({
       <legend>書類の管理・保存</legend>
 
       <div className="actions">
+        <Button type="button" variant="contained" disabled={disabled} onClick={onSave}>
+          編集中の書類を保存
+        </Button>
         {editingCommon ? (
           <Button type="button" variant="contained" disabled={disabled} onClick={onCreateFromProfile}>
             別企業用書類を新規作成
           </Button>
         ) : (
-          <>
-            <Button type="button" variant="contained" disabled={disabled} onClick={onSave}>
-              編集中の書類を保存
-            </Button>
-            <Button type="button" variant="contained" disabled={busy} onClick={onDuplicate}>
-              別企業用に複製
-            </Button>
-            <Button type="button" variant="contained" disabled={disabled} onClick={onOverwriteOther}>
-              別ファイルを上書き保存
-            </Button>
-          </>
+          <Button type="button" variant="contained" disabled={busy} onClick={onDuplicate}>
+            別企業用に複製
+          </Button>
         )}
+        <Button type="button" variant="contained" disabled={disabled} onClick={onOverwriteOther}>
+          別ファイルを上書き保存
+        </Button>
       </div>
 
       <FormControl fullWidth size="small" disabled={disabled} sx={{ mt: 2, mb: 2 }}>
@@ -87,13 +84,8 @@ export function DocumentManagementPanel({
           label="対象の書類"
           notched
           value={editingTargetValue}
-          renderValue={/** 選択値の右端、開閉アイコンの手前に未保存バッジを表示する。 */ () => (
-            <Box component="span" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-              <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{selectedLabel}</Box>
-              {(dirty || editingDraft) && (
-                <Chip component="span" label="未保存" size="small" sx={{ flexShrink: 0, height: 20, bgcolor: 'grey.200', color: 'grey.800' }} />
-              )}
-            </Box>
+          renderValue={/** 選択欄に現在の書類名と未保存状態を表示する。 */ () => (
+            <EditingTargetValue label={selectedLabel} dirty={dirty || editingDraft} />
           )}
           onChange={/** 選んだ書類への切り替えを依頼する。 */ (event) => onSelectFile(event.target.value)}
         >
@@ -111,8 +103,8 @@ export function DocumentManagementPanel({
       </FormControl>
 
       <div className="actions">
-        {!editingCommon && !editingDraft && (
-          <Button type="button" variant="contained" disabled={disabled} onClick={onDelete}>
+        {!editingDraft && (
+          <Button type="button" variant="contained" disabled={disabled || editingCommon} onClick={onDelete}>
             選択中の書類を削除する
           </Button>
         )}
