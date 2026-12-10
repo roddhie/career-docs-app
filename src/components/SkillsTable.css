@@ -1,4 +1,5 @@
-/* Both editing and output use the same typography and cell geometry. */
+/** @file 技術・スキル表の文字組み、セル寸法、列幅調整バーを定義する。 */
+/* 編集と帳票でフォントとセル寸法を揃える。 */
 .career-skills-table,
 .career-document .career-skills-table {
   --skill-fields-width: calc(var(--document-content-width) - 1px);
@@ -50,8 +51,16 @@
   width: calc(var(--document-content-width) + 2 * var(--editor-action-width));
 }
 
-.career-skills-table th:not(.editable-table-actions) {
+.career-skills-table.skills-table-adjustment th {
+  padding-block: 0 4px;
+  border: 0;
+  color: #40546e;
+  white-space: nowrap;
+}
+
+.skills-table-adjustment td {
   position: relative;
+  background: #f8fafc;
 }
 
 .skill-column-resize {

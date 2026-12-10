@@ -1,7 +1,8 @@
+/** @file 技術・スキル表と、同じ列幅・文字組みを使うレイアウト調整表を表示する。 */
 import { useRef } from 'react'
 import type { PointerEvent } from 'react'
-import type { SkillColumnWidths, SkillEntry } from '../types/documents'
-import { defaultSkillColumnWidths, minSkillColumnWidth } from '../utils/skillColumnWidths'
+import type { SkillColumnSample, SkillColumnWidths, SkillEntry } from '../types/documents'
+import { getSkillColumnWidths, minSkillColumnWidths } from '../utils/skillColumnWidths'
 import RowActionButton from './RowActionButton'
 import { DocumentMultilineField } from './molecules/DocumentMultilineField'
 import { EditableTable } from './molecules/EditableTable'
@@ -30,22 +31,29 @@ type ColumnDrag = {
   width: number
 }
 
-export default function SkillsTable({ skills, columnWidths = defaultSkillColumnWidths, editing, onColumnWidthsChange }: {
+type LayoutAdjustment = {
+  sample: SkillColumnSample
+  onWidthsChange: (widths: SkillColumnWidths) => void
+  onSampleChange: (key: keyof SkillColumnSample, value: string) => void
+}
+
+/** 帳票用、編集用、サンプル付きの列幅調整用の表を共通の列定義で描画する。 */
+export default function SkillsTable({ skills, columnWidths: savedColumnWidths, editing, layoutAdjustment }: {
   skills: SkillEntry[]
   columnWidths?: SkillColumnWidths
   editing?: Editing
-  onColumnWidthsChange?: (widths: SkillColumnWidths) => void
+  layoutAdjustment?: LayoutAdjustment
 }) {
   const drag = useRef<ColumnDrag | null>(null)
+  const columnWidths = getSkillColumnWidths(savedColumnWidths)
 
+  /** 調整バー全体の幅と調整前の列幅を記録して、ドラッグを開始する。 */
   function startResize(event: PointerEvent<HTMLButtonElement>, column: number) {
     if (event.button !== 0 || drag.current || event.currentTarget.matches(':disabled')) return
 
     const cells = event.currentTarget.closest('tr')?.cells
     if (!cells) return
-    const actionColumns = editing ? 1 : 0
-    const fieldsWidth = cells[cells.length - 1 - actionColumns].getBoundingClientRect().right -
-      cells[actionColumns].getBoundingClientRect().left
+    const fieldsWidth = cells[cells.length - 1].getBoundingClientRect().right - cells[0].getBoundingClientRect().left
     if (fieldsWidth <= 0) return
 
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -58,18 +66,20 @@ export default function SkillsTable({ skills, columnWidths = defaultSkillColumnW
     }
   }
 
+  /** 隣り合う列の合計幅と各列の最小幅を保ちながら、境界の移動を反映する。 */
   function resizeColumn(column: number, widths: SkillColumnWidths, requestedWidth: number, previousWidth: number) {
     const pairWidth = widths[column] + widths[column + 1]
-    const width = Math.max(minSkillColumnWidth, Math.min(requestedWidth, pairWidth - minSkillColumnWidth))
+    const width = Math.max(minSkillColumnWidths[column], Math.min(requestedWidth, pairWidth - minSkillColumnWidths[column + 1]))
     if (width !== previousWidth) {
       const next: SkillColumnWidths = [...widths]
       next[column] = width
       next[column + 1] = pairWidth - width
-      onColumnWidthsChange?.(next)
+      layoutAdjustment?.onWidthsChange(next)
     }
     return width
   }
 
+  /** ドラッグの移動量を表全体に対する割合に換算する。 */
   function moveResize(event: PointerEvent<HTMLButtonElement>, column: number) {
     const active = drag.current
     if (active?.pointerId !== event.pointerId) return
@@ -80,25 +90,35 @@ export default function SkillsTable({ skills, columnWidths = defaultSkillColumnW
 
   return (
     <EditableTable<SkillEntry>
-      label="技術・スキル"
-      className={editing ? 'career-skills-table skills-table-editable' : 'career-skills-table'}
-      rows={skills}
+      label={layoutAdjustment ? '技術・スキル表の列幅調整' : '技術・スキル'}
+      className={layoutAdjustment ? 'career-skills-table skills-table-adjustment'
+        : editing ? 'career-skills-table skills-table-editable' : 'career-skills-table'}
+      rows={layoutAdjustment ? [{ id: 'layout-sample', ...layoutAdjustment.sample }] : skills}
       columns={fields.map(({ key, label }, index) => ({
         key,
         width: `calc(var(--skill-fields-width) * ${columnWidths[index] / 100})`,
-        heading: (
+        heading: label,
+        cellClassName: editing || layoutAdjustment ? 'skill-input-cell' : undefined,
+        render: (skill, rowIndex) => editing || layoutAdjustment ? (
           <>
-            {label}
-            {onColumnWidthsChange && ` ${columnWidths[index]}%`}
-            {onColumnWidthsChange && index < fields.length - 1 && (
+            <DocumentMultilineField
+              value={skill[key]}
+              label={layoutAdjustment ? `${label}のサンプル文字` : `技術・スキル${rowIndex + 1}：${label}`}
+              hideLabel
+              onChange={(value) => {
+                if (layoutAdjustment) layoutAdjustment.onSampleChange(key, value)
+                else editing?.onChange(skill.id, { [key]: value })
+              }}
+            />
+            {layoutAdjustment && index < fields.length - 1 && (
               <button
                 type="button"
                 className="skill-column-resize"
                 role="separator"
                 aria-orientation="vertical"
                 aria-label={`${label}と${fields[index + 1].label}の列幅を調整`}
-                aria-valuemin={minSkillColumnWidth}
-                aria-valuemax={columnWidths[index] + columnWidths[index + 1] - minSkillColumnWidth}
+                aria-valuemin={minSkillColumnWidths[index]}
+                aria-valuemax={columnWidths[index] + columnWidths[index + 1] - minSkillColumnWidths[index + 1]}
                 aria-valuenow={columnWidths[index]}
                 aria-valuetext={`${columnWidths[index]}%`}
                 onPointerDown={(event) => startResize(event, index)}
@@ -115,15 +135,6 @@ export default function SkillsTable({ skills, columnWidths = defaultSkillColumnW
               />
             )}
           </>
-        ),
-        cellClassName: editing ? 'skill-input-cell' : undefined,
-        render: (skill, rowIndex) => editing ? (
-          <DocumentMultilineField
-            value={skill[key]}
-            label={`技術・スキル${rowIndex + 1}：${label}`}
-            hideLabel
-            onChange={(value) => editing.onChange(skill.id, { [key]: value })}
-          />
         ) : skill[key],
       }))}
       actions={editing && {

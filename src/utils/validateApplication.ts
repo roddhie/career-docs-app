@@ -150,7 +150,7 @@ function isSectionId(value: unknown): boolean {
   )
 }
 
-/** 帳票の種類、セクション順、列幅、改ページ指定を読み込める形式か確認する。 */
+/** 帳票の種類、セクション順、列幅と調整用サンプル、改ページ指定を検証する。 */
 export function isDocumentLayout(value: unknown): value is DocumentLayout {
   if (!isObject(value)) return false
 
@@ -162,6 +162,8 @@ export function isDocumentLayout(value: unknown): value is DocumentLayout {
     value.careerTemplate === 'standard-a4' &&
     value.careerTemplateVersion === 1 &&
     (value.skillColumnWidths === undefined || isSkillColumnWidths(value.skillColumnWidths)) &&
+    (value.skillColumnSample === undefined ||
+      (isObject(value.skillColumnSample) && hasStrings(value.skillColumnSample, ['category', 'technology', 'experience', 'description']))) &&
     (order === undefined ||
       (Array.isArray(order) && order.length === 4 && order.every(isSectionId) && new Set(order).size === 4)) &&
     (value.blankLineBetweenEducationAndEmployment === undefined ||

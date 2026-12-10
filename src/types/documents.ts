@@ -92,6 +92,7 @@ export type CareerSectionId =
   | 'selfPromotion'
 
 export type SkillColumnWidths = [number, number, number, number]
+export type SkillColumnSample = Omit<SkillEntry, 'id'>
 
 export type DocumentLayout = {
   resumeTemplate: 'mhlw-a4'
@@ -101,6 +102,8 @@ export type DocumentLayout = {
 
   // 技術・スキル表の列幅（分類、技術、経験、対応できる内容の順で合計100%）。
   skillColumnWidths?: SkillColumnWidths
+  // レイアウト設定の調整用サンプル。帳票の技術・スキルには含めない。
+  skillColumnSample?: SkillColumnSample
 
   // この配列の順番で職務経歴書の各セクションを表示する。
   careerSectionOrder?: CareerSectionId[]
