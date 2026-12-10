@@ -1,4 +1,4 @@
-/** @file 紙面の本文幅に揃えた複数行入力欄の余白と文字組みを定義する。 */
+/** @file 紙面の本文幅に揃えた複数行入力欄と文字数表示の配置を定義する。 */
 :root {
   /* スキル表はセル側で上書きし、紙面のセルと同じ余白を使う。 */
   --document-input-padding-inline: 8px;
@@ -6,6 +6,18 @@
 
 .document-multiline-field {
   min-inline-size: 0;
+}
+
+.document-multiline-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-block-end: 6px;
+}
+
+.document-multiline-heading > label {
+  margin: 0;
 }
 
 .document-multiline-field > .document-multiline-input {
@@ -17,6 +29,11 @@
   background: #f8fafc;
   box-shadow: 0 0 0 1px #94a3b8;
   color: #111;
+}
+
+.document-multiline-count {
+  font-size: 0.875rem;
+  color: #475569;
 }
 
 .document-multiline-input > .MuiInputBase-input {

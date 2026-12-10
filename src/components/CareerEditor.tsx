@@ -1,3 +1,4 @@
+/** @file 共通プロフィールと企業別書類の職務経歴の編集欄を描画する。 */
 import Button from '@mui/material/Button'
 import type { ReactNode } from 'react'
 import SkillsTable from './SkillsTable'
@@ -498,6 +499,7 @@ type CareerContentEditorProps = {
   onCareersChange: CareerEntriesEditorProps['onChange']
 }
 
+/** 書類ごとのセクション順で編集欄を描画し、転用しやすい本文欄には文字数を表示する。 */
 export function CareerContentEditor({
   content, disabled, order, columnWidths, onImport, onChange: updateContent, onCareersChange,
 }: CareerContentEditorProps) {
@@ -538,6 +540,7 @@ export function CareerContentEditor({
     summary: (
       <DocumentMultilineField
         label="職務要約"
+        showCharacterCount
         value={content.summary}
         onChange={(summary) => updateContent((current) => ({ ...current, summary }))}
       />
@@ -569,6 +572,7 @@ export function CareerContentEditor({
     selfPromotion: (
       <DocumentMultilineField
         label="自己PR"
+        showCharacterCount
         value={content.selfPromotion}
         onChange={(selfPromotion) => updateContent((current) => ({ ...current, selfPromotion }))}
       />
