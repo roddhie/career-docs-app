@@ -2,6 +2,7 @@
  * @file 保存済みの企業別書類を検証し、共通プロフィールや選考記録の読み込みにも使う型チェックを提供する。
  */
 import type { ApplicationDocument, CareerEntry, DocumentLayout, PersonalProfile, SkillEntry } from '../types/documents'
+import { isCareerHeaderPosition } from '../data/documentLayout'
 import { isSkillColumnWidths } from './skillColumnWidths'
 import { isApplicationCaseId } from '../data/applicationSelection'
 
@@ -150,7 +151,7 @@ function isSectionId(value: unknown): boolean {
   )
 }
 
-/** 帳票の種類、セクション順、列幅と調整用サンプル、改ページ指定を検証する。 */
+/** 帳票の種類、ヘッダー配置、セクション順、列幅とサンプル、改ページ指定を検証する。 */
 export function isDocumentLayout(value: unknown): value is DocumentLayout {
   if (!isObject(value)) return false
 
@@ -161,6 +162,7 @@ export function isDocumentLayout(value: unknown): value is DocumentLayout {
     value.resumeTemplateVersion === 1 &&
     value.careerTemplate === 'standard-a4' &&
     value.careerTemplateVersion === 1 &&
+    (value.careerHeaderPosition === undefined || isCareerHeaderPosition(value.careerHeaderPosition)) &&
     (value.skillColumnWidths === undefined || isSkillColumnWidths(value.skillColumnWidths)) &&
     (value.skillColumnSample === undefined ||
       (isObject(value.skillColumnSample) && hasStrings(value.skillColumnSample, ['category', 'technology', 'experience', 'description']))) &&

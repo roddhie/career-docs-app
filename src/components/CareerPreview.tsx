@@ -1,5 +1,6 @@
+/** @file 職務経歴書をプレビューし、同じ帳票構成を印刷とPDF出力に使う。 */
 import SkillsTable from './SkillsTable'
-import { getCareerSectionOrder } from '../data/documentLayout'
+import { getCareerHeaderPosition, getCareerSectionOrder } from '../data/documentLayout'
 import type {
   CareerHistoryContent,
   CareerSectionId,
@@ -33,6 +34,7 @@ function breakClass(enabled: boolean): string {
   return enabled ? 'career-page-break' : ''
 }
 
+/** 書類ごとのヘッダー配置とセクション順を、職務経歴書の帳票に反映する。 */
 export default function CareerPreview({
   fullName,
   documentDate,
@@ -40,6 +42,8 @@ export default function CareerPreview({
   layout,
   includeSelfPromotion,
 }: Props) {
+  const hasSideHeader = getCareerHeaderPosition(layout) === 'beside'
+
   function renderSection(sectionId: CareerSectionId) {
     switch (sectionId) {
       case 'summary':
@@ -189,7 +193,7 @@ export default function CareerPreview({
 
   return (
     <article className="career-document">
-      <header>
+      <header className={hasSideHeader ? 'career-header career-header-beside' : 'career-header'}>
         <h1>職務経歴書</h1>
         <div className="career-meta">
           <p>{formatDate(documentDate)} 現在</p>
