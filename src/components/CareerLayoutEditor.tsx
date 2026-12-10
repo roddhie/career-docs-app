@@ -1,8 +1,10 @@
+/** @file 書類ごとの帳票レイアウトと列幅調整用サンプルを編集する画面を定義する。 */
 import ToggleButton from '@mui/material/ToggleButton'
 import type {
   CareerEntry,
   CareerSectionId,
   DocumentLayout,
+  SkillColumnSample,
 } from '../types/documents'
 import { getCareerSectionOrder } from '../data/documentLayout'
 import { RESUME_HISTORY_INPUT_ROWS } from '../utils/resumeLayout'
@@ -21,6 +23,13 @@ type Props = {
   onChange: (
     update: (current: DocumentLayout) => DocumentLayout,
   ) => void
+}
+
+const defaultSkillColumnSample: SkillColumnSample = {
+  category: '業務システム開発',
+  technology: 'TypeScript、React',
+  experience: '3年6か月',
+  description: '画面設計から実装、テストまで担当できます。既存のコードを読み解き、機能追加や改善にも対応できます。',
 }
 
 const sectionLabels: Record<CareerSectionId, string> = {
@@ -42,6 +51,7 @@ function toggleItem<T>(
   return items.filter((value) => value !== item)
 }
 
+/** 現在の書類のレイアウトを表示し、列幅やサンプルの変更を既存の保存経路に渡す。 */
 export function CareerLayoutEditor({
   layout,
   careers,
@@ -91,19 +101,27 @@ export function CareerLayoutEditor({
 
       <h2>職務経歴書</h2>
       <h3>技術・スキル表の列幅</h3>
-      <p>見出しの境界をドラッグするか、フォーカスして左右キーで調整します。</p>
+      <p>列の境界をドラッグするか、左右キーで調整します。サンプル文字を編集して、折り返しを確認できます。</p>
       <div className="layout-skill-columns">
         <SkillsTable
           skills={[]}
           columnWidths={layout.skillColumnWidths}
-          onColumnWidthsChange={(skillColumnWidths) => updateLayout((current) => ({ ...current, skillColumnWidths }))}
+          layoutAdjustment={{
+            sample: layout.skillColumnSample ?? defaultSkillColumnSample,
+            onWidthsChange: /** 調整した列幅を編集中の書類のレイアウトに反映する。 */ (skillColumnWidths) =>
+              updateLayout((current) => ({ ...current, skillColumnWidths })),
+            onSampleChange: /** 変更した列のサンプルだけを更新する。 */ (key, value) =>
+              updateLayout((current) => ({
+                ...current,
+                skillColumnSample: { ...(current.skillColumnSample ?? defaultSkillColumnSample), [key]: value },
+              })),
+          }}
         />
       </div>
 
       <h3>セクションの順序と改ページ</h3>
       <p>
-        項目の順序と、印刷時に新しいページから始める位置を指定します。
-        改ページの結果は印刷プレビューで確認してください。
+        項目の順序と、印刷時のページ位置を指定します。改ページの結果は印刷プレビューで確認してください。
       </p>
 
       {sectionOrder.map((sectionId, index) => (
