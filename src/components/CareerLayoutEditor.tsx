@@ -1,4 +1,9 @@
 /** @file 書類ごとの帳票レイアウトと列幅調整用サンプルを編集する画面を定義する。 */
+import { useId } from 'react'
+import FormControl from '@mui/material/FormControl'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import Radio from '@mui/material/Radio'
+import RadioGroup from '@mui/material/RadioGroup'
 import ToggleButton from '@mui/material/ToggleButton'
 import type {
   CareerEntry,
@@ -6,7 +11,7 @@ import type {
   DocumentLayout,
   SkillColumnSample,
 } from '../types/documents'
-import { getCareerSectionOrder } from '../data/documentLayout'
+import { getCareerHeaderPosition, getCareerSectionOrder, isCareerHeaderPosition } from '../data/documentLayout'
 import { RESUME_HISTORY_INPUT_ROWS } from '../utils/resumeLayout'
 import { CheckboxField } from './molecules/CheckboxField'
 import { RowMoveButtons } from './molecules/RowMoveButtons'
@@ -51,7 +56,7 @@ function toggleItem<T>(
   return items.filter((value) => value !== item)
 }
 
-/** 現在の書類のレイアウトを表示し、列幅やサンプルの変更を既存の保存経路に渡す。 */
+/** 現在の書類のレイアウトを表示し、ヘッダー配置や列幅などの変更を既存の保存経路に渡す。 */
 export function CareerLayoutEditor({
   layout,
   careers,
@@ -61,6 +66,7 @@ export function CareerLayoutEditor({
   disabled,
   onChange: updateLayout,
 }: Props) {
+  const careerHeaderLabel = useId()
   const sectionOrder = getCareerSectionOrder(layout)
   const historyFull = historyRows >= RESUME_HISTORY_INPUT_ROWS
 
@@ -100,6 +106,23 @@ export function CareerLayoutEditor({
       </ToggleButton>
 
       <h2>職務経歴書</h2>
+      <h3 id={careerHeaderLabel}>職務経歴書の作成日・氏名の位置</h3>
+      <FormControl disabled={disabled}>
+        <RadioGroup
+          row
+          aria-labelledby={careerHeaderLabel}
+          value={getCareerHeaderPosition(layout)}
+          onChange={/** 現在編集中の書類に、作成日と氏名の配置を反映する。 */ (_, position) => {
+            if (isCareerHeaderPosition(position)) {
+              updateLayout((current) => ({ ...current, careerHeaderPosition: position }))
+            }
+          }}
+        >
+          <FormControlLabel value="below" control={<Radio />} label="タイトルの下" />
+          <FormControlLabel value="beside" control={<Radio />} label="タイトルの右側" />
+        </RadioGroup>
+      </FormControl>
+
       <h3>技術・スキル表の列幅</h3>
       <p>列の境界をドラッグするか、左右キーで調整します。サンプル文字を編集して、折り返しを確認できます。</p>
       <div className="layout-skill-columns">

@@ -1,6 +1,18 @@
-import type { ApplicationDocument, CareerEntry, CareerSectionId, DocumentLayout } from '../types/documents'
+/** @file 帳票レイアウトの既定値と、表示や書類作成に使う設定の扱いを定義する。 */
+import type { ApplicationDocument, CareerEntry, CareerHeaderPosition, CareerSectionId, DocumentLayout } from '../types/documents'
 
 export const defaultCareerSectionOrder: readonly CareerSectionId[] = ['summary', 'skills', 'careers', 'selfPromotion']
+const defaultCareerHeaderPosition: CareerHeaderPosition = 'beside'
+
+/** 保存データや入力値が、職務経歴書の作成日と氏名に使える配置か確認する。 */
+export function isCareerHeaderPosition(value: unknown): value is CareerHeaderPosition {
+  return value === 'below' || value === 'beside'
+}
+
+/** 項目がない書類でも、設定画面とプレビューの両方でタイトルと同じ行に作成日・氏名を置く。 */
+export function getCareerHeaderPosition(layout: DocumentLayout): CareerHeaderPosition {
+  return layout.careerHeaderPosition ?? defaultCareerHeaderPosition
+}
 
 export function getCareerSectionOrder(layout: DocumentLayout, includeSelfPromotion = true) {
   const order = layout.careerSectionOrder ?? defaultCareerSectionOrder
@@ -17,12 +29,14 @@ export function keepCareerPageBreaks(layout: DocumentLayout, careers: readonly C
   }
 }
 
+/** 新しい書類で使うレイアウトと、作成日・氏名の初期配置を作る。 */
 export function createDocumentLayout(): DocumentLayout {
   return {
     resumeTemplate: 'mhlw-a4',
     resumeTemplateVersion: 1,
     careerTemplate: 'standard-a4',
     careerTemplateVersion: 1,
+    careerHeaderPosition: defaultCareerHeaderPosition,
     careerSectionOrder: [...defaultCareerSectionOrder],
     pageBreakBeforeSectionIds: [],
     pageBreakBeforeCareerIds: [],
