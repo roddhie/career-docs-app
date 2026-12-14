@@ -11,6 +11,7 @@
 | 履歴書 | 学歴・職歴、免許・資格を年・月・内容の単行入力で編集する。空行を含む学歴・職歴は入力で合計18行、免許・資格は7行まで。志望動機などの長文も入力できる。 |
 | 職務経歴書 | 職務要約、技術・スキル、職歴とその配下のプロジェクト、自己PRを編集する。 |
 | 応募先比較 | 保存済みの応募案件を横に並べ、選考段階と利用者が登録した比較項目への回答を確認する。比較項目の順序と回答は作業フォルダの `comparison.json` に保存する。 |
+| Guide | 作業フォルダの準備から書類作成、PDF出力、応募状況と応募先比較までを案内する。原稿は [Guide.md](Guide.md)。 |
 | レイアウト設定 | 共通プロフィールまたは編集中の企業別書類のスキル表の列幅、セクション順、改ページ位置などを設定する。 |
 | プレビュー・PDF | サイドバーから帳票を選び、表示中の帳票のチェック結果を確認する。Chromeの印刷画面からPDFに保存する。履歴書はA4・2ページ構成。 |
 
@@ -25,7 +26,7 @@
 | 5 | 編集表・行操作 | プロフィールと企業別書類の利用場面を踏まえ、共通操作を揃える。 | [#42](https://github.com/roddhie/career-docs-app/issues/42) → [#40](https://github.com/roddhie/career-docs-app/issues/40)＋[#41](https://github.com/roddhie/career-docs-app/issues/41) → [#43](https://github.com/roddhie/career-docs-app/issues/43)＋[#44](https://github.com/roddhie/career-docs-app/issues/44)＋[#45](https://github.com/roddhie/career-docs-app/issues/45) |
 | 6 | 応募状況・質問・メモ | 応募先ごとに面談の準備と振り返りができるようにする。 | [#56](https://github.com/roddhie/career-docs-app/issues/56) |
 | 7 | 応募先比較 | 蓄積した選考状況と各社の条件を同じ項目で見比べる。 | [#57](https://github.com/roddhie/career-docs-app/issues/57) |
-| 8 | HowTo | 確定した画面と操作を使って初回利用者を案内する。 | [#58](https://github.com/roddhie/career-docs-app/issues/58) |
+| 8 | Guide | 確定した画面と操作を使って初回利用者を案内する。 | [#58](https://github.com/roddhie/career-docs-app/issues/58) |
 | 9 | Windowsデスクトップ版 | 開発環境の準備を省き、スタートメニューから書類作成を始められるようにする。 | [#59](https://github.com/roddhie/career-docs-app/issues/59) |
 
 ## フェーズごとの受け入れ条件
@@ -72,7 +73,7 @@ Homeにアプリ概要とプロフィール編集・新規作成・保存済み�
 
 2社以上を横並びに表示する。項目名や順序を変えても各社の回答が対応し、未入力は「未確認」と表示する。保存・再読込後も比較できる。
 
-### 8. HowTo
+### 8. Guide
 
 初めて使う人向けに、フォルダ選択、プロフィール登録、応募書類の新規作成・複製、再開、PDF出力、応募状況の記録と比較を案内する。
 

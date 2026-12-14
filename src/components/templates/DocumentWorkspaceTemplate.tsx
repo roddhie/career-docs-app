@@ -15,6 +15,7 @@ const titles: Record<WorkspaceScreen, string> = {
   layout: 'レイアウト設定',
   selection: '応募状況',
   comparison: '応募先比較',
+  guide: 'Guide',
 }
 
 type Props = {
@@ -30,21 +31,25 @@ type Props = {
 /** 現在の画面の内容を描画し、画面遷移時に見出しへフォーカスを移す。 */
 export function DocumentWorkspaceTemplate({ screen, onNavigate, busy, statusMessage, toolbar, children, previewDocument }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
+  const main = useRef<HTMLElement>(null)
   const previousScreen = useRef(screen)
+  const ownsTitle = screen === 'guide'
 
-  useEffect(/** メニューから画面を切り替えたとき、キーボードのフォーカスを新しい見出しに移す。 */ () => {
-    if (previousScreen.current !== screen) heading.current?.focus()
+  useEffect(/** 画面遷移後に見出しへフォーカスし、原稿が見出しを持つ画面ではメイン領域に移す。 */ () => {
+    if (previousScreen.current !== screen) (heading.current ?? main.current)?.focus()
     previousScreen.current = screen
   }, [screen])
 
   return (
     <div className="workspace-shell">
       <WorkspaceSidebar screen={screen} busy={busy} onNavigate={onNavigate} />
-      <main className="workspace-main" data-screen={screen}>
-        <div className="workspace-ui">
-          <h1 ref={heading} tabIndex={-1}>{titles[screen]}</h1>
-          {!toolbar && <p className="workspace-status" role="status">{statusMessage}</p>}
-        </div>
+      <main ref={main} className="workspace-main" data-screen={screen} aria-label={ownsTitle ? titles[screen] : undefined} tabIndex={ownsTitle ? -1 : undefined}>
+        {!ownsTitle && (
+          <div className="workspace-ui">
+            <h1 ref={heading} tabIndex={-1}>{titles[screen]}</h1>
+            {!toolbar && <p className="workspace-status" role="status">{statusMessage}</p>}
+          </div>
+        )}
         {toolbar && (
           <div className="workspace-edit-header">
             {toolbar}
