@@ -7,7 +7,7 @@ import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemButton from '@mui/material/ListItemButton'
 
-export type WorkspaceScreen = 'home' | 'basic' | 'resume' | 'career' | 'resumePreview' | 'careerPreview' | 'layout' | 'selection' | 'comparison' | 'howto'
+export type WorkspaceScreen = 'home' | 'basic' | 'resume' | 'career' | 'resumePreview' | 'careerPreview' | 'layout' | 'selection' | 'comparison' | 'guide'
 
 type Props = {
   screen: WorkspaceScreen
@@ -99,7 +99,7 @@ export function WorkspaceSidebar({ screen, busy, onNavigate }: Props) {
             {item('careerPreview', '職務経歴書プレビュー')}
           </SidebarGroup>
           {item('layout', 'レイアウト設定')}
-          {item('howto', '使い方（HowTo）')}
+          {item('guide', 'Guide')}
         </List>
       </nav>
     </aside>

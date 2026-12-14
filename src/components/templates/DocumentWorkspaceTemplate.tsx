@@ -15,7 +15,7 @@ const titles: Record<WorkspaceScreen, string> = {
   layout: 'レイアウト設定',
   selection: '応募状況',
   comparison: '応募先比較',
-  howto: '使い方（HowTo）',
+  guide: 'Guide',
 }
 
 type Props = {
@@ -33,7 +33,7 @@ export function DocumentWorkspaceTemplate({ screen, onNavigate, busy, statusMess
   const heading = useRef<HTMLHeadingElement>(null)
   const main = useRef<HTMLElement>(null)
   const previousScreen = useRef(screen)
-  const ownsTitle = screen === 'howto'
+  const ownsTitle = screen === 'guide'
 
   useEffect(/** 画面遷移後に見出しへフォーカスし、原稿が見出しを持つ画面ではメイン領域に移す。 */ () => {
     if (previousScreen.current !== screen) (heading.current ?? main.current)?.focus()

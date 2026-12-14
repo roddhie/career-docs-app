@@ -34,7 +34,7 @@ import { formatLocalDate } from './utils/localDate'
 import { readSelectionRecord, writeSelectionRecord } from './utils/selectionStorage'
 import { ApplicationSelectionPanel } from './components/organisms/ApplicationSelectionPanel'
 import { ApplicationComparisonPanel } from './components/organisms/ApplicationComparisonPanel'
-import { HowToPage } from './components/organisms/HowToPage'
+import { GuidePage } from './components/organisms/GuidePage'
 import { DocumentNotice } from './components/molecules/DocumentNotice'
 import { DocumentManagementPanel } from './components/organisms/DocumentManagementPanel'
 import { CreateApplicationDialog } from './components/organisms/CreateApplicationDialog'
@@ -817,7 +817,7 @@ export default function App() {
     </>
   )
 
-  const showToolbar = screen !== 'home' && screen !== 'comparison' && screen !== 'howto'
+  const showToolbar = screen !== 'home' && screen !== 'comparison' && screen !== 'guide'
   const selectionScreen = screen === 'selection'
   const editingControls = showToolbar && (
     <div className="workspace-toolbar">
@@ -864,8 +864,8 @@ export default function App() {
   let previewDocument: ReactNode
 
   switch (screen) {
-    case 'howto':
-      content = <HowToPage />
+    case 'guide':
+      content = <GuidePage />
       break
     case 'home':
       content = (
