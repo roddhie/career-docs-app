@@ -1,0 +1,72 @@
+/** @file HowToの本文幅と、右側の固定目次・狭い画面の折りたたみ目次の配置を定義する。 */
+.workspace-main[data-screen='howto'] > .workspace-ui {
+  max-inline-size: 76rem;
+}
+
+.howto-page {
+  scroll-margin-block-start: 1rem;
+}
+
+.howto-page .markdown-viewer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.howto-page .markdown-content,
+.howto-page .howto-contents {
+  padding: clamp(0.9rem, 2.2vw, 1.6rem);
+  border: 1px solid #dbe3ef;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.howto-page .howto-contents-title,
+.howto-contents summary {
+  font-weight: 700;
+}
+
+.howto-contents summary {
+  cursor: pointer;
+}
+
+.howto-contents ul {
+  margin: 0.4rem 0 0;
+  padding-inline-start: 1rem;
+  list-style: none;
+}
+
+.howto-contents > ul,
+.howto-contents details > ul {
+  padding-inline-start: 0;
+}
+
+.howto-contents li + li {
+  margin-block-start: 0.35rem;
+}
+
+.howto-page .howto-back-to-top {
+  margin-block-start: 1rem;
+}
+
+/* HowToContentsで目次を折りたたむ境界に合わせる。 */
+@media (min-width: 1150px) {
+  .howto-page .markdown-viewer {
+    grid-template-columns: minmax(0, 1fr) minmax(13rem, 17rem);
+  }
+
+  .howto-page .markdown-content {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .howto-page .howto-contents {
+    position: sticky;
+    grid-column: 2;
+    grid-row: 1;
+    inset-block-start: 1.25rem;
+    max-block-size: calc(100dvh - 2.5rem);
+    overflow-y: auto;
+  }
+}
