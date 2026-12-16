@@ -293,3 +293,17 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: 16px;
 }
+
+.resume-layout-row-stepper {
+  display: grid;
+  grid-template-columns: 36px minmax(3.25rem, max-content) 36px;
+  align-items: center;
+  gap: 4px;
+  margin-block-start: 4px;
+  text-align: center;
+}
+
+.resume-layout-row-stepper > .MuiButton-root {
+  min-inline-size: 0;
+  padding-inline: 0;
+}

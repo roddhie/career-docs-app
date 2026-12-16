@@ -35,7 +35,7 @@ export function keepCareerPageBreaks(layout: DocumentLayout, careers: readonly C
 export function createDocumentLayout(): DocumentLayout {
   return {
     resumeTemplate: 'mhlw-a4',
-    resumeTemplateVersion: 1,
+    resumeTemplateVersion: 2,
     resumeRowLimits: { ...DEFAULT_RESUME_ROW_LIMITS },
     careerTemplate: 'standard-a4',
     careerTemplateVersion: 1,

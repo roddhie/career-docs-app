@@ -160,8 +160,8 @@ export function isDocumentLayout(value: unknown): value is DocumentLayout {
 
   return (
     value.resumeTemplate === 'mhlw-a4' &&
-    value.resumeTemplateVersion === 1 &&
-    (value.resumeRowLimits === undefined || isResumeRowLimits(value.resumeRowLimits)) &&
+    (value.resumeTemplateVersion === 1 || value.resumeTemplateVersion === 2) &&
+    (value.resumeRowLimits === undefined || isResumeRowLimits(value.resumeRowLimits, value.resumeTemplateVersion)) &&
     value.careerTemplate === 'standard-a4' &&
     value.careerTemplateVersion === 1 &&
     (value.careerHeaderPosition === undefined || isCareerHeaderPosition(value.careerHeaderPosition)) &&

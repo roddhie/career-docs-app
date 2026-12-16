@@ -151,8 +151,13 @@
 
 .resume-text-box {
   border: 1px solid #333;
-  padding: 3mm var(--resume-text-padding-inline);
+  /* 見出しと本文の上下の余白を詰め、罫線内に本文を1行多く収める。 */
+  padding: 1.15mm var(--resume-text-padding-inline);
   flex: 1 0 auto;
+}
+
+.resume-document .resume-text-box p {
+  margin-block: 0;
 }
 
 @media print {

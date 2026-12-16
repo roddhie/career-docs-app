@@ -1,11 +1,11 @@
 import type { DocumentLayout, ResumeContent, ResumeRowLimits } from '../types/documents'
 
-/** 旧形式の書類と互換性を保つ初期行数。学歴・職歴には自動見出し2行を含めない。 */
+/** 学歴・職歴には自動見出し2行を含めない。 */
 export const DEFAULT_RESUME_ROW_LIMITS: Readonly<ResumeRowLimits> = {
   history: 18,
   qualifications: 7,
-  motivation: 10,
-  personalRequests: 9,
+  motivation: 11,
+  personalRequests: 10,
 }
 
 export const RESUME_ROW_LABELS: Record<keyof ResumeRowLimits, string> = {
@@ -23,9 +23,14 @@ const SECTION_GAP_MM = 5
 // 258mmの本文領域から罫線・丸め誤差などの余裕3mmを差し引く。
 const SECOND_PAGE_BUDGET_MM = 255
 
-/** 旧書類では行数設定がなくても従来の行数を返す。 */
-export function getResumeRowLimits(layout: DocumentLayout): Readonly<ResumeRowLimits> {
-  return layout.resumeRowLimits ?? DEFAULT_RESUME_ROW_LIMITS
+/** 旧設定の枠の高さに対応する新しい行数へ換算する。 */
+function upgradeResumeRowLimits(limits: Readonly<ResumeRowLimits>): ResumeRowLimits {
+  return { ...limits, motivation: limits.motivation + 1, personalRequests: limits.personalRequests + 1 }
+}
+
+export function getResumeRowLimits(layout: Pick<DocumentLayout, 'resumeRowLimits' | 'resumeTemplateVersion'>): Readonly<ResumeRowLimits> {
+  if (!layout.resumeRowLimits) return DEFAULT_RESUME_ROW_LIMITS
+  return layout.resumeTemplateVersion === 1 ? upgradeResumeRowLimits(layout.resumeRowLimits) : layout.resumeRowLimits
 }
 
 /** 自動見出し2行と従来の予備空行1行を加えて2ページに配分する。 */
@@ -52,19 +57,12 @@ export function getResumeSecondPageHeight(limits: Readonly<ResumeRowLimits>): nu
 }
 
 /** 正整数かつ既存のA4 2ページの高さに収まる設定だけを許可する。 */
-export function isResumeRowLimits(value: unknown): value is ResumeRowLimits {
+export function isResumeRowLimits(value: unknown, version: DocumentLayout['resumeTemplateVersion'] = 2): value is ResumeRowLimits {
   if (typeof value !== 'object' || value === null) return false
-  const limits = value as Partial<ResumeRowLimits>
-  return (Object.keys(DEFAULT_RESUME_ROW_LIMITS) as (keyof ResumeRowLimits)[])
-    .every((key) => Number.isSafeInteger(limits[key]) && Number(limits[key]) >= 1)
-    && getResumeSecondPageHeight(limits as ResumeRowLimits) <= SECOND_PAGE_BUDGET_MM
-}
-
-/** 他の項目の行数を維持した場合に指定できる最大行数を返す。 */
-export function getResumeRowMaximum(limits: Readonly<ResumeRowLimits>, field: keyof ResumeRowLimits): number {
-  let maximum = 1
-  while (isResumeRowLimits({ ...limits, [field]: maximum + 1 })) maximum++
-  return maximum
+  const limits = value as ResumeRowLimits
+  const hasValidCounts = (Object.keys(DEFAULT_RESUME_ROW_LIMITS) as (keyof ResumeRowLimits)[])
+    .every((key) => Number.isSafeInteger(limits[key]) && limits[key] >= 1)
+  return hasValidCounts && getResumeSecondPageHeight(version === 1 ? upgradeResumeRowLimits(limits) : limits) <= SECOND_PAGE_BUDGET_MM
 }
 
 /** 帳票と同じ幅・フォントで改行と自動折り返しを含む行数を測定する。 */

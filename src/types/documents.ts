@@ -105,8 +105,8 @@ export type ResumeRowLimits = {
 
 export type DocumentLayout = {
   resumeTemplate: 'mhlw-a4'
-  resumeTemplateVersion: 1
-  // 未設定の旧書類では従来の行数を使用する。
+  resumeTemplateVersion: 1 | 2
+  // 未設定の旧書類では既定の行数を使用する。
   resumeRowLimits?: ResumeRowLimits
   careerTemplate: 'standard-a4'
   careerTemplateVersion: 1
