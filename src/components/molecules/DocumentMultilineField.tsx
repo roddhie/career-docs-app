@@ -10,6 +10,7 @@ type DocumentMultilineFieldProps = {
   className?: string
   hideLabel?: boolean
   showCharacterCount?: boolean
+  error?: boolean
 }
 
 const graphemeSegmenter = new Intl.Segmenter('ja', { granularity: 'grapheme' })
@@ -27,6 +28,7 @@ export function DocumentMultilineField({
   className,
   hideLabel = false,
   showCharacterCount = false,
+  error = false,
 }: DocumentMultilineFieldProps) {
   const id = useId()
   const countId = showCharacterCount ? `${id}-character-count` : undefined
@@ -46,6 +48,7 @@ export function DocumentMultilineField({
         id={id}
         className="document-multiline-input"
         fullWidth
+        error={error}
         multiline
         inputComponent="textarea"
         rows={1}

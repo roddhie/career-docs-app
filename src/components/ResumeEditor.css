@@ -87,3 +87,14 @@
 .resume-entry-description .MuiInputBase-input:focus-visible {
   outline: 2px solid #1d4ed8;
 }
+
+/* 行数超過時にも編集可能なまま、対象の入力欄を赤枠で明示する。 */
+.resume-entry-table input[aria-invalid="true"],
+.resume-entry-description .MuiInputBase-root.Mui-error {
+  border-color: #d32f2f;
+  box-shadow: 0 0 0 1px #d32f2f;
+}
+
+.resume-overflow-message {
+  color: #b91c1c;
+}

@@ -4,7 +4,6 @@ import FormControl from '@mui/material/FormControl'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import Radio from '@mui/material/Radio'
 import RadioGroup from '@mui/material/RadioGroup'
-import ToggleButton from '@mui/material/ToggleButton'
 import type {
   CareerEntry,
   CareerSectionId,
@@ -12,7 +11,6 @@ import type {
   SkillColumnSample,
 } from '../types/documents'
 import { getCareerHeaderPosition, getCareerSectionOrder, isCareerHeaderPosition } from '../data/documentLayout'
-import { RESUME_HISTORY_INPUT_ROWS } from '../utils/resumeLayout'
 import { CheckboxField } from './molecules/CheckboxField'
 import { RowMoveButtons } from './molecules/RowMoveButtons'
 import SkillsTable from './SkillsTable'
@@ -21,8 +19,6 @@ import './CareerLayoutEditor.css'
 type Props = {
   layout: DocumentLayout
   careers: CareerEntry[]
-  historyRows: number
-  blankLineEnabled: boolean
   editingCommon: boolean
   disabled: boolean
   onChange: (
@@ -60,15 +56,12 @@ function toggleItem<T>(
 export function CareerLayoutEditor({
   layout,
   careers,
-  historyRows,
-  blankLineEnabled,
   editingCommon,
   disabled,
   onChange: updateLayout,
 }: Props) {
   const careerHeaderLabel = useId()
   const sectionOrder = getCareerSectionOrder(layout)
-  const historyFull = historyRows >= RESUME_HISTORY_INPUT_ROWS
 
   function moveSection(index: number, direction: -1 | 1) {
     updateLayout((current) => {
@@ -91,21 +84,7 @@ export function CareerLayoutEditor({
 
   return (
     <fieldset disabled={disabled}>
-      <legend>帳票のレイアウト</legend>
-
-      <h2>履歴書</h2>
-      <ToggleButton
-        value="history-blank-line"
-        selected={blankLineEnabled}
-        size="small"
-        color="primary"
-        disabled={disabled || (!blankLineEnabled && historyFull)}
-        onChange={() => updateLayout((current) => ({ ...current, blankLineBetweenEducationAndEmployment: !blankLineEnabled }))}
-      >
-        学歴と職歴の間を1行空ける
-      </ToggleButton>
-
-      <h2>職務経歴書</h2>
+      <legend>職務経歴書のレイアウト</legend>
       <h3 id={careerHeaderLabel}>職務経歴書の作成日・氏名の位置</h3>
       <FormControl disabled={disabled}>
         <RadioGroup

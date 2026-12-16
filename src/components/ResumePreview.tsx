@@ -1,16 +1,18 @@
 import type { Ref } from 'react'
 import type {
   DatedEntry,
+  DocumentLayout,
   PersonalProfile,
   ResumeContent,
 } from '../types/documents'
-import { RESUME_HISTORY_INPUT_ROWS, RESUME_HISTORY_PAGE_ROWS, RESUME_QUALIFICATION_ROWS } from '../utils/resumeLayout'
+import { getResumeHistoryPageRows, getResumeRowLimits, getResumeTextBoxHeight } from '../utils/resumeLayout'
 import './ResumePreview.css'
 
 type ResumePreviewProps = {
   ref?: Ref<HTMLElement>
   profile: PersonalProfile
   content: ResumeContent
+  layout: DocumentLayout
   documentDate: string
   photoUrl: string | null
 }
@@ -74,14 +76,17 @@ function HistoryTable({
   )
 }
 
+/** 設定行数に合わせて履歴書を2ページに分けて表示する。 */
 export default function ResumePreview({
   ref,
   profile,
   content,
+  layout,
   documentDate,
   photoUrl,
 }: ResumePreviewProps) {
-  const [firstPageRows, secondPageRows] = RESUME_HISTORY_PAGE_ROWS
+  const limits = getResumeRowLimits(layout)
+  const [firstPageRows, secondPageRows] = getResumeHistoryPageRows(limits.history)
   const history: DatedEntry[] = [
     { id: 'heading-education', year: '', month: '', description: '学歴' },
     ...profile.education,
@@ -93,7 +98,7 @@ export default function ResumePreview({
   ]
 
   // 行を切り捨てて印刷することを防ぐ。行数エラーは操作パネルに表示する。
-  if (history.length > RESUME_HISTORY_INPUT_ROWS + 2 || profile.qualifications.length > RESUME_QUALIFICATION_ROWS) {
+  if (history.length > limits.history + 2 || profile.qualifications.length > limits.qualifications) {
     return null
   }
 
@@ -183,24 +188,26 @@ export default function ResumePreview({
 
       <section className="resume-page">
         <div className="resume-page-body resume-page-body-second">
-          <HistoryTable
-            title="学歴・職歴（各別にまとめて書く）"
-            entries={history.slice(firstPageRows)}
-            rowCount={secondPageRows}
-          />
+          {secondPageRows > 0 && (
+            <HistoryTable
+              title="学歴・職歴（各別にまとめて書く）"
+              entries={history.slice(firstPageRows)}
+              rowCount={secondPageRows}
+            />
+          )}
 
           <HistoryTable
             title="免許・資格"
             entries={profile.qualifications}
-            rowCount={RESUME_QUALIFICATION_ROWS}
+            rowCount={limits.qualifications}
           />
 
-          <div className="resume-text-box resume-motivation">
+          <div className="resume-text-box resume-motivation" style={{ minHeight: `${getResumeTextBoxHeight('motivation', limits.motivation)}mm` }}>
             <span>志望の動機、特技、好きな学科、アピールポイントなど</span>
             <p className="resume-text-content">{content.motivation}</p>
           </div>
 
-          <div className="resume-text-box resume-requests">
+          <div className="resume-text-box resume-requests" style={{ minHeight: `${getResumeTextBoxHeight('personalRequests', limits.personalRequests)}mm` }}>
             <span>
               本人希望記入欄（給料・職種・勤務時間・勤務地などの希望）
             </span>

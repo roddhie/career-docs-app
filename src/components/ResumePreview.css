@@ -135,7 +135,8 @@
 .resume-table th,
 .resume-table td {
   border: 1px solid #333;
-  padding: 1mm var(--resume-history-padding-inline);
+  /* 1行の本文（10pt × 1.5）と罫線を7mm内に収める。 */
+  padding: 0.65mm var(--resume-history-padding-inline);
   height: 7mm;
   font-weight: normal;
 }
@@ -150,16 +151,13 @@
 
 .resume-text-box {
   border: 1px solid #333;
-  padding: 3mm var(--resume-text-padding-inline);
+  /* 見出しと本文の上下の余白を詰め、罫線内に本文を1行多く収める。 */
+  padding: 1.15mm var(--resume-text-padding-inline);
   flex: 1 0 auto;
 }
 
-.resume-motivation {
-  min-height: 68mm;
-}
-
-.resume-requests {
-  min-height: 63mm;
+.resume-document .resume-text-box p {
+  margin-block: 0;
 }
 
 @media print {

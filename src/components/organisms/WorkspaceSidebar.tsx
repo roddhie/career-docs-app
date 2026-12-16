@@ -7,7 +7,7 @@ import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemButton from '@mui/material/ListItemButton'
 
-export type WorkspaceScreen = 'home' | 'basic' | 'resume' | 'career' | 'resumePreview' | 'careerPreview' | 'layout' | 'selection' | 'comparison' | 'guide'
+export type WorkspaceScreen = 'home' | 'basic' | 'resume' | 'career' | 'resumePreview' | 'careerPreview' | 'resumeLayout' | 'careerLayout' | 'selection' | 'comparison' | 'guide'
 
 type Props = {
   screen: WorkspaceScreen
@@ -48,6 +48,7 @@ function SidebarGroup({
 export function WorkspaceSidebar({ screen, busy, onNavigate }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [layoutOpen, setLayoutOpen] = useState(false)
 
   /** 1画面分のナビゲーションボタンを作り、遷移時にモバイルメニューを閉じる。 */
   function item(target: WorkspaceScreen, title: string) {
@@ -98,7 +99,11 @@ export function WorkspaceSidebar({ screen, busy, onNavigate }: Props) {
             {item('resumePreview', '履歴書プレビュー')}
             {item('careerPreview', '職務経歴書プレビュー')}
           </SidebarGroup>
-          {item('layout', 'レイアウト設定')}
+          <SidebarGroup title="レイアウト設定" id="workspace-layout-links" open={layoutOpen} busy={busy}
+            onToggle={() => setLayoutOpen((open) => !open)}>
+            {item('resumeLayout', '履歴書レイアウト')}
+            {item('careerLayout', '職務経歴書レイアウト')}
+          </SidebarGroup>
           {item('guide', 'Guide')}
         </List>
       </nav>

@@ -270,3 +270,40 @@
     overflow: visible;
   }
 }
+
+.workspace-toolbar .actions > .MuiButton-root {
+  min-inline-size: 0;
+  padding-inline: 8px;
+}
+
+/* 画面外で帳票を保持するため、入力画面を狭めずにレイアウト検査・印刷ができる。 */
+@media screen {
+  .workspace-print-only {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: -10000px;
+    inline-size: max-content;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+.resume-layout-row-limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 16px;
+}
+
+.resume-layout-row-stepper {
+  display: grid;
+  grid-template-columns: 36px minmax(3.25rem, max-content) 36px;
+  align-items: center;
+  gap: 4px;
+  margin-block-start: 4px;
+  text-align: center;
+}
+
+.resume-layout-row-stepper > .MuiButton-root {
+  min-inline-size: 0;
+  padding-inline: 0;
+}

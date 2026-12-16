@@ -57,3 +57,7 @@
   outline: 2px solid #1d4ed8;
   outline-offset: -2px;
 }
+
+.document-multiline-field > .document-multiline-input.Mui-error {
+  box-shadow: 0 0 0 2px #d32f2f;
+}
