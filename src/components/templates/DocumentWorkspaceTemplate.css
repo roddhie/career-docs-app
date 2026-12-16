@@ -271,11 +271,9 @@
   }
 }
 
-/* 文字列の長さにかかわらず、編集画面の3つの操作ボタンを等幅にする。 */
-.workspace-toolbar .workspace-document-actions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  inline-size: min(100%, 30rem);
+.workspace-toolbar .actions > .MuiButton-root {
+  min-inline-size: 0;
+  padding-inline: 8px;
 }
 
 /* 画面外で帳票を保持するため、入力画面を狭めずにレイアウト検査・印刷ができる。 */

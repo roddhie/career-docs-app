@@ -175,11 +175,11 @@ export default function App() {
   const documentFiles = connection.status === 'connected' ? connection.files : []
 
   const [screen, setScreen] = useState<WorkspaceScreen>('home')
-  // 編集画面も同じ帳票を印刷対象として保持し、画面遷移なしで印刷プレビューを開く。
-  const isDocumentEditor = screen === 'resume' || screen === 'career'
-  const previewType = screen === 'resumePreview' || screen === 'resume'
+  // 編集画面とレイアウト設定画面では、画面遷移なしで印刷プレビューを開く。
+  const printOnly = screen === 'resume' || screen === 'career' || screen === 'resumeLayout' || screen === 'careerLayout'
+  const previewType = screen === 'resumePreview' || screen === 'resume' || screen === 'resumeLayout'
     ? 'resume'
-    : screen === 'careerPreview' || screen === 'career' ? 'career' : null
+    : screen === 'careerPreview' || screen === 'career' || screen === 'careerLayout' ? 'career' : null
   const comparison = useComparisonDraft(directory, screen === 'comparison')
   const comparisonDirty = comparison.dirty
 
@@ -660,8 +660,8 @@ export default function App() {
       : []
     const errors = [...check.errors, ...layoutErrors]
     if (errors.length === 0) return null
-    // 編集画面には専用のチェック結果パネルがないため、修正内容も通知する。
-    return isDocumentEditor
+    // 編集画面とレイアウト設定画面では、修正内容を通知欄に表示する。
+    return printOnly
       ? `印刷前に修正してください。 ${errors.join(' ')}`
       : '印刷前に、プレビューに表示されたエラーを修正してください。'
   }
@@ -838,7 +838,7 @@ export default function App() {
         dirty={editingTargetDirty}
         onChange={selectEditingTarget}
       />
-      <div className={isDocumentEditor ? "actions workspace-document-actions" : "actions"}>
+      <div className="actions">
         <Button
           type="button"
           variant="contained"
@@ -848,7 +848,7 @@ export default function App() {
         >
           {selectionScreen ? '応募状況を保存' : '書類を保存'}
         </Button>
-        {isDocumentEditor && (
+        {printOnly && (
           <Button
             type="button"
             variant="outlined"
@@ -861,7 +861,7 @@ export default function App() {
         {editingCommon ? (
           <Button type="button" variant="outlined" disabled={busy}
             onClick={/** 共通プロフィールを使う書類の新規作成を依頼する。 */ () => requestEditorAction({ kind: 'create' })}>
-            企業別書類を新規作成
+            書類を作成
           </Button>
         ) : (
           <Button type="button" variant="outlined" disabled={busy}
@@ -1100,7 +1100,7 @@ export default function App() {
       )
   }
 
-  // 編集画面と専用プレビュー画面で同じ帳票を使用し、未保存の入力も反映する。
+  // 各画面で同じ帳票を使用し、未保存の入力やレイアウト設定も反映する。
   const previewDocument = hasEditingTarget && previewType === 'career' ? (
     <CareerPreview
       fullName={previewContent.profile.fullName}
@@ -1128,7 +1128,7 @@ export default function App() {
       statusMessage={busy ? '処理中です…' : message}
       toolbar={editingControls}
       previewDocument={previewDocument}
-      printOnly={isDocumentEditor}
+      printOnly={printOnly}
     >
       {content}
       {createDialogOpen && (
