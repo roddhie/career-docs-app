@@ -95,9 +95,19 @@ export type SkillColumnWidths = [number, number, number, number]
 export type SkillColumnSample = Omit<SkillEntry, 'id'>
 export type CareerHeaderPosition = 'below' | 'beside'
 
+/** 履歴書の入力行数と、帳票に確保する行数の設定。 */
+export type ResumeRowLimits = {
+  history: number
+  qualifications: number
+  motivation: number
+  personalRequests: number
+}
+
 export type DocumentLayout = {
   resumeTemplate: 'mhlw-a4'
   resumeTemplateVersion: 1
+  // 未設定の旧書類では従来の行数を使用する。
+  resumeRowLimits?: ResumeRowLimits
   careerTemplate: 'standard-a4'
   careerTemplateVersion: 1
   careerHeaderPosition?: CareerHeaderPosition

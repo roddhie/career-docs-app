@@ -14,6 +14,7 @@ import type {
 } from './types/documents'
 import { isApplicationDocument } from './utils/validateApplication'
 import CareerPreview from './components/CareerPreview'
+import { ResumeLayoutEditor } from './components/ResumeLayoutEditor'
 import { CareerLayoutEditor } from './components/CareerLayoutEditor'
 import ResumePreview from './components/ResumePreview'
 import ResumeEditor from './components/ResumeEditor'
@@ -174,7 +175,11 @@ export default function App() {
   const documentFiles = connection.status === 'connected' ? connection.files : []
 
   const [screen, setScreen] = useState<WorkspaceScreen>('home')
-  const previewType = screen === 'resumePreview' ? 'resume' : screen === 'careerPreview' ? 'career' : null
+  // 編集画面も同じ帳票を印刷対象として保持し、画面遷移なしで印刷プレビューを開く。
+  const isDocumentEditor = screen === 'resume' || screen === 'career'
+  const previewType = screen === 'resumePreview' || screen === 'resume'
+    ? 'resume'
+    : screen === 'careerPreview' || screen === 'career' ? 'career' : null
   const comparison = useComparisonDraft(directory, screen === 'comparison')
   const comparisonDirty = comparison.dirty
 
@@ -633,7 +638,7 @@ export default function App() {
     let cancelled = false
     void document.fonts.ready.then(/** フォントが揃った後の帳票を検査する。 */ () => {
       if (!cancelled) {
-        setResumeLayoutErrors(checkResumeLayout(previewContent.resume, resumePreviewRef.current))
+        setResumeLayoutErrors(checkResumeLayout(previewContent.resume, previewContent.layout, resumePreviewRef.current))
       }
     })
     return /** 画面を離れた後や入力が更新された後の検査結果を破棄する。 */ () => { cancelled = true }
@@ -651,11 +656,14 @@ export default function App() {
 
     const check = checkDocument(previewContent, previewType)
     const layoutErrors = previewType === 'resume'
-      ? checkResumeLayout(previewContent.resume, resumePreviewRef.current)
+      ? checkResumeLayout(previewContent.resume, previewContent.layout, resumePreviewRef.current)
       : []
-    return check.errors.length > 0 || layoutErrors.length > 0
-      ? '印刷前に、プレビューに表示されたエラーを修正してください。'
-      : null
+    const errors = [...check.errors, ...layoutErrors]
+    if (errors.length === 0) return null
+    // 編集画面には専用のチェック結果パネルがないため、修正内容も通知する。
+    return isDocumentEditor
+      ? `印刷前に修正してください。 ${errors.join(' ')}`
+      : '印刷前に、プレビューに表示されたエラーを修正してください。'
   }
 
   /** 印刷直前の確認を通過した帳票をブラウザの印刷ダイアログに渡す。 */
@@ -668,6 +676,7 @@ export default function App() {
       return
     }
 
+    setMessage('')
     window.print()
   }
 
@@ -678,7 +687,7 @@ export default function App() {
     setScreen(target)
 
     const opensEditor = target === 'basic' || target === 'resume' || target === 'career' ||
-      target === 'resumePreview' || target === 'careerPreview' || target === 'layout'
+      target === 'resumePreview' || target === 'careerPreview' || target === 'resumeLayout' || target === 'careerLayout'
     if (opensEditor && directory && editingCommon && !commonProfileLoaded && !commonDirty) {
       const currentDirectory = directory
       void runOperation(/** 編集画面を初めて開くとき、保存済みの共通プロフィールを反映する。 */ async () => {
@@ -829,7 +838,7 @@ export default function App() {
         dirty={editingTargetDirty}
         onChange={selectEditingTarget}
       />
-      <div className="actions">
+      <div className={isDocumentEditor ? "actions workspace-document-actions" : "actions"}>
         <Button
           type="button"
           variant="contained"
@@ -837,8 +846,18 @@ export default function App() {
           onClick={/** 表示中の画面と編集対象に応じた保存処理を実行する。 */ () =>
             void runOperation(selectionScreen ? saveSelectionFromToolbar : editingCommon ? saveCommonProfile : saveApplication)}
         >
-          {selectionScreen ? '応募状況を保存' : editingCommon ? '共通プロフィールを保存' : '編集中の書類を保存'}
+          {selectionScreen ? '応募状況を保存' : '書類を保存'}
         </Button>
+        {isDocumentEditor && (
+          <Button
+            type="button"
+            variant="outlined"
+            disabled={busy || !hasEditingTarget}
+            onClick={printCurrentDocument}
+          >
+            プレビュー
+          </Button>
+        )}
         {editingCommon ? (
           <Button type="button" variant="outlined" disabled={busy}
             onClick={/** 共通プロフィールを使う書類の新規作成を依頼する。 */ () => requestEditorAction({ kind: 'create' })}>
@@ -852,8 +871,15 @@ export default function App() {
     </div>
   )
 
+  /** レイアウト設定を現在の編集対象にのみ反映する。 */
+  function updateEditingLayout(update: (current: DocumentLayout) => DocumentLayout) {
+    if (editingCommon) editCommonDocument((current) => ({ ...current, layout: update(current.layout) }))
+    else editApplication((current) => ({ ...current, layout: update(current.layout) }))
+  }
+
   const resumeEditorProps = {
     profile: editingProfile,
+    layout: previewContent.layout,
     blankLineEnabled: previewContent.resume.blankLineBetweenEducationAndEmployment ?? false,
     disabled: busy,
     onProfileChange: updateEditingProfile,
@@ -861,7 +887,6 @@ export default function App() {
   }
 
   let content: ReactNode
-  let previewDocument: ReactNode
 
   switch (screen) {
     case 'guide':
@@ -968,22 +993,27 @@ export default function App() {
         content = <p role="status">応募先比較を読み込んでいます…</p>
       }
       break
-    case 'layout':
+    case 'resumeLayout':
+    case 'careerLayout':
       content = hasEditingTarget ? (
         <>
           <p>レイアウトの設定対象：{targetLabel}</p>
-          <CareerLayoutEditor
-            layout={previewContent.layout}
-            careers={previewContent.careerHistory.careers}
-            historyRows={editingProfile.education.length + editingProfile.employment.length}
-            blankLineEnabled={resumeEditorProps.blankLineEnabled}
-            editingCommon={editingCommon}
-            disabled={busy}
-            onChange={/** レイアウト設定を、現在の編集対象に反映する。 */ (update) => {
-              if (editingCommon) editCommonDocument(/** 共通プロフィールのレイアウトだけを更新する。 */ (current) => ({ ...current, layout: update(current.layout) }))
-              else editApplication(/** 企業別書類のレイアウトだけを更新する。 */ (current) => ({ ...current, layout: update(current.layout) }))
-            }}
-          />
+          {screen === 'resumeLayout' ? (
+            <ResumeLayoutEditor
+              layout={previewContent.layout}
+              blankLineEnabled={resumeEditorProps.blankLineEnabled}
+              disabled={busy}
+              onChange={updateEditingLayout}
+            />
+          ) : (
+            <CareerLayoutEditor
+              layout={previewContent.layout}
+              careers={previewContent.careerHistory.careers}
+              editingCommon={editingCommon}
+              disabled={busy}
+              onChange={updateEditingLayout}
+            />
+          )}
         </>
       ) : documentFiles.length > 0 ? (
         <p>「編集中の書類」で企業別書類を選ぶと、レイアウトを編集できます。</p>
@@ -1007,25 +1037,6 @@ export default function App() {
           ) : homeGuide}
         </>
       )
-      if (hasEditingTarget) {
-        previewDocument = screen === 'careerPreview' ? (
-          <CareerPreview
-            fullName={previewContent.profile.fullName}
-            documentDate={previewContent.documentDate}
-            content={previewContent.careerHistory}
-            layout={previewContent.layout}
-            includeSelfPromotion={!editingCommon}
-          />
-        ) : (
-          <ResumePreview
-            ref={resumePreviewRef}
-            profile={previewContent.profile}
-            content={previewContent.resume}
-            documentDate={previewContent.documentDate}
-            photoUrl={photoUrl}
-          />
-        )
-      }
       break
     default:
       content = (
@@ -1089,6 +1100,26 @@ export default function App() {
       )
   }
 
+  // 編集画面と専用プレビュー画面で同じ帳票を使用し、未保存の入力も反映する。
+  const previewDocument = hasEditingTarget && previewType === 'career' ? (
+    <CareerPreview
+      fullName={previewContent.profile.fullName}
+      documentDate={previewContent.documentDate}
+      content={previewContent.careerHistory}
+      layout={previewContent.layout}
+      includeSelfPromotion={!editingCommon}
+    />
+  ) : hasEditingTarget && previewType === 'resume' ? (
+    <ResumePreview
+      ref={resumePreviewRef}
+      profile={previewContent.profile}
+      content={previewContent.resume}
+      layout={previewContent.layout}
+      documentDate={previewContent.documentDate}
+      photoUrl={photoUrl}
+    />
+  ) : null
+
   return (
     <DocumentWorkspaceTemplate
       screen={screen}
@@ -1097,6 +1128,7 @@ export default function App() {
       statusMessage={busy ? '処理中です…' : message}
       toolbar={editingControls}
       previewDocument={previewDocument}
+      printOnly={isDocumentEditor}
     >
       {content}
       {createDialogOpen && (

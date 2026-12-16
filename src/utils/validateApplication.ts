@@ -2,6 +2,7 @@
  * @file 保存済みの企業別書類を検証し、共通プロフィールや選考記録の読み込みにも使う型チェックを提供する。
  */
 import type { ApplicationDocument, CareerEntry, DocumentLayout, PersonalProfile, SkillEntry } from '../types/documents'
+import { isResumeRowLimits } from './resumeLayout'
 import { isCareerHeaderPosition } from '../data/documentLayout'
 import { isSkillColumnWidths } from './skillColumnWidths'
 import { isApplicationCaseId } from '../data/applicationSelection'
@@ -160,6 +161,7 @@ export function isDocumentLayout(value: unknown): value is DocumentLayout {
   return (
     value.resumeTemplate === 'mhlw-a4' &&
     value.resumeTemplateVersion === 1 &&
+    (value.resumeRowLimits === undefined || isResumeRowLimits(value.resumeRowLimits)) &&
     value.careerTemplate === 'standard-a4' &&
     value.careerTemplateVersion === 1 &&
     (value.careerHeaderPosition === undefined || isCareerHeaderPosition(value.careerHeaderPosition)) &&

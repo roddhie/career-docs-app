@@ -12,7 +12,8 @@ const titles: Record<WorkspaceScreen, string> = {
   career: '職務経歴書の編集',
   resumePreview: '履歴書プレビュー',
   careerPreview: '職務経歴書プレビュー',
-  layout: 'レイアウト設定',
+  resumeLayout: '履歴書レイアウト',
+  careerLayout: '職務経歴書レイアウト',
   selection: '応募状況',
   comparison: '応募先比較',
   guide: 'Guide',
@@ -26,10 +27,12 @@ type Props = {
   toolbar?: ReactNode
   children: ReactNode
   previewDocument?: ReactNode
+  /** 編集画面では帳票を計測可能な状態で保持し、印刷時にのみ表示する。 */
+  printOnly?: boolean
 }
 
 /** 現在の画面の内容を描画し、画面遷移時に見出しへフォーカスを移す。 */
-export function DocumentWorkspaceTemplate({ screen, onNavigate, busy, statusMessage, toolbar, children, previewDocument }: Props) {
+export function DocumentWorkspaceTemplate({ screen, onNavigate, busy, statusMessage, toolbar, children, previewDocument, printOnly = false }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   const main = useRef<HTMLElement>(null)
   const previousScreen = useRef(screen)
@@ -60,7 +63,13 @@ export function DocumentWorkspaceTemplate({ screen, onNavigate, busy, statusMess
           {children}
         </div>
         {previewDocument && (
-          <div className="workspace-preview workspace-scroll" role="region" aria-label={titles[screen]} tabIndex={0}>
+          <div
+            className={printOnly ? 'workspace-preview workspace-print-only' : 'workspace-preview workspace-scroll'}
+            role={printOnly ? undefined : 'region'}
+            aria-label={printOnly ? undefined : titles[screen]}
+            aria-hidden={printOnly ? true : undefined}
+            tabIndex={printOnly ? undefined : 0}
+          >
             {previewDocument}
           </div>
         )}

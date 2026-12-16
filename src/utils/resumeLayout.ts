@@ -1,14 +1,73 @@
-import type { ResumeContent } from '../types/documents'
+import type { DocumentLayout, ResumeContent, ResumeRowLimits } from '../types/documents'
 
-export const RESUME_HISTORY_INPUT_ROWS = 18
-export const RESUME_HISTORY_PAGE_ROWS = [15, 6] as const
-export const RESUME_QUALIFICATION_ROWS = 7
+/** 旧形式の書類と互換性を保つ初期行数。学歴・職歴には自動見出し2行を含めない。 */
+export const DEFAULT_RESUME_ROW_LIMITS: Readonly<ResumeRowLimits> = {
+  history: 18,
+  qualifications: 7,
+  motivation: 10,
+  personalRequests: 9,
+}
 
-export const RESUME_TEXT_LIMITS = {
-  motivation: { label: '志望動機', lines: 10 },
-  personalRequests: { label: '本人希望', lines: 9 },
-} as const
+export const RESUME_ROW_LABELS: Record<keyof ResumeRowLimits, string> = {
+  history: '学歴・職歴',
+  qualifications: '免許・資格',
+  motivation: '志望動機',
+  personalRequests: '本人希望記入欄',
+}
 
+/** 10pt × 行高1.5 をmmに換算する（index.cssの帳票設定と同じ値）。 */
+const TEXT_LINE_HEIGHT_MM = 15 * 25.4 / 72
+const FIRST_PAGE_HISTORY_ROWS = 15
+const TABLE_ROW_HEIGHT_MM = 7
+const SECTION_GAP_MM = 5
+// 258mmの本文領域から罫線・丸め誤差などの余裕3mmを差し引く。
+const SECOND_PAGE_BUDGET_MM = 255
+
+/** 旧書類では行数設定がなくても従来の行数を返す。 */
+export function getResumeRowLimits(layout: DocumentLayout): Readonly<ResumeRowLimits> {
+  return layout.resumeRowLimits ?? DEFAULT_RESUME_ROW_LIMITS
+}
+
+/** 自動見出し2行と従来の予備空行1行を加えて2ページに配分する。 */
+export function getResumeHistoryPageRows(history: number): [number, number] {
+  const total = history + 3
+  const firstPage = Math.min(FIRST_PAGE_HISTORY_ROWS, total)
+  return [firstPage, total - firstPage]
+}
+
+/** 既定の欄の高さを維持しながら、設定行数に応じて複数行欄の高さを計算する。 */
+export function getResumeTextBoxHeight(field: 'motivation' | 'personalRequests', lines: number): number {
+  const defaultHeight = field === 'motivation' ? 68 : 63
+  return defaultHeight + (lines - DEFAULT_RESUME_ROW_LIMITS[field]) * TEXT_LINE_HEIGHT_MM
+}
+
+/** 2ページ目の表（見出し込み）・本文欄・余白に必要な高さを見積もる。 */
+export function getResumeSecondPageHeight(limits: Readonly<ResumeRowLimits>): number {
+  const [, continuationRows] = getResumeHistoryPageRows(limits.history)
+  const historyHeight = continuationRows > 0 ? (continuationRows + 1) * TABLE_ROW_HEIGHT_MM + SECTION_GAP_MM : 0
+  return historyHeight + (limits.qualifications + 1) * TABLE_ROW_HEIGHT_MM
+    + getResumeTextBoxHeight('motivation', limits.motivation)
+    + getResumeTextBoxHeight('personalRequests', limits.personalRequests)
+    + 2 * SECTION_GAP_MM
+}
+
+/** 正整数かつ既存のA4 2ページの高さに収まる設定だけを許可する。 */
+export function isResumeRowLimits(value: unknown): value is ResumeRowLimits {
+  if (typeof value !== 'object' || value === null) return false
+  const limits = value as Partial<ResumeRowLimits>
+  return (Object.keys(DEFAULT_RESUME_ROW_LIMITS) as (keyof ResumeRowLimits)[])
+    .every((key) => Number.isSafeInteger(limits[key]) && Number(limits[key]) >= 1)
+    && getResumeSecondPageHeight(limits as ResumeRowLimits) <= SECOND_PAGE_BUDGET_MM
+}
+
+/** 他の項目の行数を維持した場合に指定できる最大行数を返す。 */
+export function getResumeRowMaximum(limits: Readonly<ResumeRowLimits>, field: keyof ResumeRowLimits): number {
+  let maximum = 1
+  while (isResumeRowLimits({ ...limits, [field]: maximum + 1 })) maximum++
+  return maximum
+}
+
+/** 帳票と同じ幅・フォントで改行と自動折り返しを含む行数を測定する。 */
 export function countResumeTextLines(value: string): number {
   if (!value) return 0
 
@@ -26,10 +85,13 @@ export function countResumeTextLines(value: string): number {
   }
 }
 
-export function checkResumeLayout(resume: ResumeContent, preview: HTMLElement | null): string[] {
+/** 実際の帳票の高さと複数行欄の行数を印刷前に確認する。 */
+export function checkResumeLayout(resume: ResumeContent, layout: DocumentLayout, preview: HTMLElement | null): string[] {
+  const limits = getResumeRowLimits(layout)
   const errors = (['motivation', 'personalRequests'] as const)
     .flatMap((field) => {
-      const { label, lines } = RESUME_TEXT_LIMITS[field]
+      const label = RESUME_ROW_LABELS[field]
+      const lines = limits[field]
       return countResumeTextLines(resume[field]) > lines
         ? [`${label}は改行と折り返しを含めて${lines}行以内にしてください。`]
         : []

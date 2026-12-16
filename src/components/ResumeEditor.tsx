@@ -1,16 +1,15 @@
 ﻿import type {
   ApplicationDocument,
   ContactAddress,
+  DocumentLayout,
   DatedEntry,
   PersonalProfile,
 } from '../types/documents'
 import InputBase from '@mui/material/InputBase'
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   countResumeTextLines,
-  RESUME_HISTORY_INPUT_ROWS,
-  RESUME_QUALIFICATION_ROWS,
-  RESUME_TEXT_LIMITS,
+  getResumeRowLimits,
 } from '../utils/resumeLayout'
 import RowActionButton from './RowActionButton'
 import { CheckboxField } from './molecules/CheckboxField'
@@ -25,6 +24,7 @@ type ResumeEditorProps = {
   profile: PersonalProfile
   disabled: boolean
   blankLineEnabled: boolean
+  layout: DocumentLayout
   section: 'resume' | 'basic'
   onProfileChange: (patch: Partial<PersonalProfile>) => void
   document?: {
@@ -33,56 +33,36 @@ type ResumeEditorProps = {
   }
 }
 
-function ResumeTextField({ label, value, field, onChange }: {
+/** 設定行数を超えても入力内容を保持し、帳票上の行数とエラーを表示する。 */
+function ResumeTextField({ label, value, lines, onChange }: {
   label: string
   value: string
-  field: keyof typeof RESUME_TEXT_LIMITS
+  lines: number
   onChange: (value: string) => void
 }) {
-  const { lines } = RESUME_TEXT_LIMITS[field]
-  const composing = useRef(false)
-  const [draft, setDraft] = useState<string | null>(null)
-  const [rejected, setRejected] = useState(false)
+  const [lineCount, setLineCount] = useState(0)
 
-  function updateValue(next: string) {
-    if (next === value) return
+  useEffect(() => {
+    let cancelled = false
+    void document.fonts.ready.then(() => {
+      if (!cancelled) setLineCount(countResumeTextLines(value))
+    })
+    return () => { cancelled = true }
+  }, [value])
 
-    const nextLines = countResumeTextLines(next)
-    if (nextLines > lines) {
-      // 旧データが上限を超えていても、内容を減らす編集は受け付ける。
-      const currentLines = countResumeTextLines(value)
-      const reducesOverflow = nextLines < currentLines
-        || (nextLines === currentLines && next.length < value.length)
-      if (!reducesOverflow) {
-        setRejected(true)
-        return
-      }
-    }
-
-    setRejected(false)
-    onChange(next)
-  }
-
+  const overflow = lineCount > lines
   return (
     <div
       className="resume-text-field"
       style={{ '--document-input-rows': lines } as CSSProperties}
-      onCompositionStart={() => { composing.current = true }}
-      onCompositionEnd={(event) => {
-        composing.current = false
-        setDraft(null)
-        if (event.target instanceof HTMLTextAreaElement) updateValue(event.target.value)
-      }}
     >
       <DocumentMultilineField
-        label={`${label}（最大${lines}行）`}
-        value={draft ?? value}
-        onChange={(next) => {
-          if (composing.current) setDraft(next)
-          else updateValue(next)
-        }}
+        label={`${label}（現在 ${lineCount} / 最大${lines}行）`}
+        value={value}
+        error={overflow}
+        onChange={onChange}
       />
-      {rejected && <p role="status">改行と折り返しを含めて{lines}行以内にしてください。</p>}
+      {overflow && <p className="resume-overflow-message" role="status">改行と折り返しを含めて{lines}行以内にしてください。</p>}
     </div>
   )
 }
@@ -168,11 +148,7 @@ function EntryEditor({
   notice,
   onChange,
 }: EntryEditorProps) {
-  const canAddEntry = entries.length < maxRows
-
   function insertEntry(index: number) {
-    if (!canAddEntry) return
-
     const nextEntries = [...entries]
     nextEntries.splice(index, 0, {
       year: '',
@@ -234,6 +210,7 @@ function EntryEditor({
             render: (entry, index) => (
               <input
                 aria-label={`${title} ${index + 1}行目 年`}
+                aria-invalid={index >= maxRows}
                 inputMode="numeric"
                 maxLength={4}
                 value={entry.year}
@@ -248,6 +225,7 @@ function EntryEditor({
             render: (entry, index) => (
               <input
                 aria-label={`${title} ${index + 1}行目 月`}
+                aria-invalid={index >= maxRows}
                 inputMode="numeric"
                 maxLength={2}
                 value={entry.month}
@@ -262,6 +240,7 @@ function EntryEditor({
             render: (entry, index) => (
               <InputBase
                 fullWidth
+                error={index >= maxRows}
                 value={singleLineDescription(entry.description)}
                 onChange={(event) => updateEntry(index, 'description', event.target.value)}
                 slotProps={{
@@ -298,12 +277,12 @@ function EntryEditor({
             const rowLabel = `${title} ${index + 1}行目`
             return (
               <>
-                <RowActionButton action="add" rowLabel={`${rowLabel}の下`} disabled={!canAddEntry} onClick={() => insertEntry(index + 1)} />
+                <RowActionButton action="add" rowLabel={`${rowLabel}の下`} onClick={() => insertEntry(index + 1)} />
                 <RowActionButton action="delete" rowLabel={rowLabel} onClick={() => removeEntry(index)} />
               </>
             )
           },
-          addFirst: <RowActionButton action="add" rowLabel={title} disabled={!canAddEntry} onClick={() => insertEntry(0)} />,
+          addFirst: <RowActionButton action="add" rowLabel={title} onClick={() => insertEntry(0)} />,
         }}
       />
     </section>
@@ -314,12 +293,14 @@ export default function ResumeEditor({
   profile,
   disabled,
   blankLineEnabled,
+  layout,
   section,
   onProfileChange,
   document,
 }: ResumeEditorProps) {
   const blankLineCount = blankLineEnabled ? 1 : 0
-  const historyRowLimit = RESUME_HISTORY_INPUT_ROWS
+  const limits = getResumeRowLimits(layout)
+  const historyRowLimit = limits.history
   const historyCount = profile.education.length + profile.employment.length + blankLineCount
   const historyRowCountLabel = `学歴・職歴は現在 ${historyCount} / ${historyRowLimit}行`
 
@@ -416,7 +397,7 @@ export default function ResumeEditor({
           <EntryEditor
             title="学歴"
             entries={profile.education}
-            maxRows={historyRowLimit - profile.employment.length - blankLineCount}
+            maxRows={historyRowLimit - blankLineCount}
             rowCountLabel={historyRowCountLabel}
             onChange={(entries) => onProfileChange({ education: entries })}
           />
@@ -432,12 +413,12 @@ export default function ResumeEditor({
           <EntryEditor
             title="免許・資格"
             entries={profile.qualifications}
-            maxRows={RESUME_QUALIFICATION_ROWS}
-            rowCountLabel={`現在 ${profile.qualifications.length} / ${RESUME_QUALIFICATION_ROWS}行`}
-            notice={profile.qualifications.length > RESUME_QUALIFICATION_ROWS && (
+            maxRows={limits.qualifications}
+            rowCountLabel={`現在 ${profile.qualifications.length} / ${limits.qualifications}行`}
+            notice={profile.qualifications.length > limits.qualifications && (
               <DocumentNotice
                 severity="error"
-                messages={`免許・資格の行数を${RESUME_QUALIFICATION_ROWS}行以内に調整してください。`}
+                messages={`免許・資格の行数を${limits.qualifications}行以内に調整してください。`}
               />
             )}
             onChange={(entries) => onProfileChange({ qualifications: entries })}
@@ -448,7 +429,7 @@ export default function ResumeEditor({
               <h3>志望動機・本人希望</h3>
 
               <ResumeTextField
-                field="motivation"
+                lines={limits.motivation}
                 label="志望の動機、特技、アピールポイントなど"
                 value={document.application.resume.motivation}
                 onChange={(motivation) =>
@@ -460,7 +441,7 @@ export default function ResumeEditor({
               />
 
               <ResumeTextField
-                field="personalRequests"
+                lines={limits.personalRequests}
                 label="本人希望記入欄"
                 value={document.application.resume.personalRequests}
                 onChange={(personalRequests) =>

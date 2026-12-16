@@ -2,7 +2,7 @@ import type {
   ApplicationDocument,
   DatedEntry,
 } from '../types/documents'
-import { RESUME_HISTORY_INPUT_ROWS, RESUME_QUALIFICATION_ROWS } from './resumeLayout'
+import { getResumeRowLimits } from './resumeLayout'
 
 export type DocumentCheckResult = {
   errors: string[]
@@ -54,7 +54,7 @@ function isValidDate(value: string): boolean {
 }
 
 export function checkDocument(
-  application: Pick<ApplicationDocument, 'profile' | 'resume' | 'careerHistory' | 'documentDate'> & {
+  application: Pick<ApplicationDocument, 'profile' | 'resume' | 'careerHistory' | 'documentDate' | 'layout'> & {
     companyName?: string
   },
   documentType: 'resume' | 'career',
@@ -161,13 +161,14 @@ export function checkDocument(
       warnings.push('別の連絡先を選択していますが、住所が未入力です。')
     }
 
+    const limits = getResumeRowLimits(application.layout)
     const blankLineCount = resume.blankLineBetweenEducationAndEmployment ? 1 : 0
-    if (profile.education.length + profile.employment.length + blankLineCount > RESUME_HISTORY_INPUT_ROWS) {
-      errors.push(`履歴書の学歴・職歴は空行を含めて合計${RESUME_HISTORY_INPUT_ROWS}行以内にしてください。`)
+    if (profile.education.length + profile.employment.length + blankLineCount > limits.history) {
+      errors.push(`履歴書の学歴・職歴は空行を含めて合計${limits.history}行以内にしてください。`)
     }
 
-    if (profile.qualifications.length > RESUME_QUALIFICATION_ROWS) {
-      errors.push(`履歴書の免許・資格は${RESUME_QUALIFICATION_ROWS}行以内にしてください。`)
+    if (profile.qualifications.length > limits.qualifications) {
+      errors.push(`履歴書の免許・資格は${limits.qualifications}行以内にしてください。`)
     }
 
     checkEntries(profile.education, '学歴')

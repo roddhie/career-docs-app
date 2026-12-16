@@ -270,3 +270,28 @@
     overflow: visible;
   }
 }
+
+/* 文字列の長さにかかわらず、編集画面の3つの操作ボタンを等幅にする。 */
+.workspace-toolbar .workspace-document-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  inline-size: min(100%, 30rem);
+}
+
+/* 画面外で帳票を保持するため、入力画面を狭めずにレイアウト検査・印刷ができる。 */
+@media screen {
+  .workspace-print-only {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: -10000px;
+    inline-size: max-content;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+.resume-layout-row-limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 16px;
+}
